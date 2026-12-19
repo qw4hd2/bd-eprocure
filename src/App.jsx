@@ -9,6 +9,11 @@ import ContractorIntel from './components/ContractorIntel'
 import ProcurementPlans from './components/ProcurementPlans'
 import ContractorTracker from './components/ContractorTracker'
 import BudgetVsActual from './components/BudgetVsActual'
+import WinRateCalc from './components/WinRateCalc'
+import PriceTrends from './components/PriceTrends'
+import DistrictHeatmap from './components/DistrictHeatmap'
+import TenderAlerts from './components/TenderAlerts'
+import DebarmentList from './components/DebarmentList'
 import Sidebar from './components/Sidebar'
 
 export default function App() {
@@ -41,6 +46,16 @@ export default function App() {
         return <ContractorTracker />
       case 'compare':
         return <BudgetVsActual />
+      case 'winrate':
+        return <WinRateCalc />
+      case 'trends':
+        return <PriceTrends />
+      case 'heatmap':
+        return <DistrictHeatmap />
+      case 'alerts':
+        return <TenderAlerts />
+      case 'blacklist':
+        return <DebarmentList />
       case 'detail':
         return <TenderDetail tender={selectedTender} onBack={() => setPage('tenders')} />
       default:
@@ -56,7 +71,7 @@ export default function App() {
         isOpen={sidebarOpen}
         onToggle={() => setSidebarOpen(!sidebarOpen)}
       />
-      <main className={`flex-1 transition-all duration-300 ${sidebarOpen ? 'ml-64' : 'ml-16'}`}>
+      <main className={`flex-1 transition-all duration-300 ${sidebarOpen ? 'ml-60' : 'ml-[60px]'}`}>
         <div className="p-6 max-w-[1400px] mx-auto">
           {renderPage()}
         </div>

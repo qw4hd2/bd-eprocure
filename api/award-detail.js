@@ -16,6 +16,31 @@ function fetchGET(path) {
 
 function strip(s) { return s.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim(); }
 
+function parseBeneficialOwnership(html) {
+  const owners = []
+  const boSection = html.match(/Beneficial\s*Ownership[\s\S]*?<table[^>]*>([\s\S]*?)<\/table>/i)
+  if (!boSection) return owners
+  const rowRe = /<tr[^>]*>([\s\S]*?)<\/tr>/gi
+  let m
+  while ((m = rowRe.exec(boSection[1])) !== null) {
+    const cells = []
+    const cellRe = /<td[^>]*>([\s\S]*?)<\/td>/gi
+    let cm
+    while ((cm = cellRe.exec(m[1])) !== null) cells.push(strip(cm[1]))
+    if (cells.length >= 3) {
+      const sl = parseInt(cells[0])
+      if (!isNaN(sl)) {
+        owners.push({
+          name: cells[1] || '',
+          designation: cells[2] || '',
+          ownership: cells[3] || '',
+        })
+      }
+    }
+  }
+  return owners
+}
+
 function parseAwardDetail(html) {
   const data = {};
   const rowRegex = /<tr[^>]*>([\s\S]*?)<\/tr>/g;
@@ -57,6 +82,7 @@ function parseAwardDetail(html) {
     deliveryLocation: data['Location of Delivery/Works/Service Delivery'] || '',
     authorizedOfficer: data['Name of Authorised Officer'] || '',
     officerDesignation: data['Designation of Authorised Officer'] || '',
+    beneficialOwnership: parseBeneficialOwnership(html),
   };
 }
 

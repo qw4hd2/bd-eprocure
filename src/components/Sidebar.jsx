@@ -1,58 +1,73 @@
 import React from 'react'
+import {
+  LayoutDashboard, Bell, FileText, Award, Lock, Scale, TrendingUp,
+  Map, Trophy, ScrollText, DollarSign, Search, Calculator, Ban,
+  ChevronLeft, ChevronRight, Radio
+} from 'lucide-react'
 
 const NAV = [
-  { key: 'dashboard', label: 'Dashboard', icon: '📊' },
-  { key: 'plans', label: 'Budget Plans', icon: '🔓' },
-  { key: 'compare', label: 'Budget vs Actual', icon: '⚖️' },
-  { key: 'tenders', label: 'Live Tenders', icon: '📋' },
-  { key: 'awards', label: 'Contract Awards', icon: '🏆' },
-  { key: 'ecms', label: 'eExperience', icon: '📜' },
-  { key: 'rate', label: 'Rate Suggester', icon: '💰' },
-  { key: 'intel', label: 'Contractor Intel', icon: '🔍' },
-  { key: 'slt', label: 'SLT Calculator', icon: '🧮' },
+  { key: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
+  { key: 'alerts', label: 'Tender Alerts', Icon: Bell },
+  { key: 'tenders', label: 'Live Tenders', Icon: FileText },
+  { key: 'awards', label: 'Contract Awards', Icon: Award },
+  { key: 'plans', label: 'Budget Plans', Icon: Lock },
+  { key: 'compare', label: 'Budget vs Actual', Icon: Scale },
+  { key: 'trends', label: 'Price Trends', Icon: TrendingUp },
+  { key: 'heatmap', label: 'District Map', Icon: Map },
+  { key: 'winrate', label: 'Win Rate', Icon: Trophy },
+  { key: 'ecms', label: 'eExperience', Icon: ScrollText },
+  { key: 'blacklist', label: 'Blacklist', Icon: Ban },
+  { key: 'rate', label: 'Rate Suggester', Icon: DollarSign },
+  { key: 'intel', label: 'Contractor Intel', Icon: Search },
+  { key: 'slt', label: 'SLT Calculator', Icon: Calculator },
 ]
 
 export default function Sidebar({ currentPage, onNavigate, isOpen, onToggle }) {
   return (
-    <aside className={`fixed top-0 left-0 h-screen glass z-50 flex flex-col transition-all duration-300 ${isOpen ? 'w-64' : 'w-16'}`}>
-      <div className="p-4 flex items-center gap-3 border-b border-slate-700/50">
-        <button onClick={onToggle} className="text-xl hover:scale-110 transition-transform">
-          {isOpen ? '◀' : '▶'}
-        </button>
+    <aside className={`fixed top-0 left-0 h-screen z-50 flex flex-col transition-all duration-300 bg-slate-900/95 backdrop-blur-xl border-r border-slate-700/50 ${isOpen ? 'w-60' : 'w-[60px]'}`}>
+      <div className={`h-14 flex items-center border-b border-slate-700/50 ${isOpen ? 'px-4 gap-3' : 'justify-center'}`}>
         {isOpen && (
-          <div>
-            <h1 className="font-bold text-brand-500 text-sm">BD e-Procure</h1>
-            <p className="text-[10px] text-slate-400">Intelligence Platform</p>
+          <div className="flex-1 min-w-0">
+            <h1 className="font-bold text-white text-sm tracking-tight">BD e-Procure</h1>
+            <p className="text-[10px] text-slate-500 leading-none">Intelligence Platform</p>
           </div>
         )}
+        <button onClick={onToggle} className="p-1.5 rounded-md hover:bg-slate-700/50 text-slate-400 hover:text-white transition-colors">
+          {isOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+        </button>
       </div>
 
-      <nav className="flex-1 p-2 space-y-1">
-        {NAV.map(item => (
-          <button
-            key={item.key}
-            onClick={() => onNavigate(item.key)}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${
-              currentPage === item.key
-                ? 'bg-brand-500/20 text-brand-500 font-medium'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-700/40'
-            }`}
-          >
-            <span className="text-lg">{item.icon}</span>
-            {isOpen && <span>{item.label}</span>}
-          </button>
-        ))}
+      <nav className="flex-1 py-2 px-1.5 space-y-0.5 overflow-y-auto scrollbar-thin">
+        {NAV.map(({ key, label, Icon }) => {
+          const active = currentPage === key
+          return (
+            <button
+              key={key}
+              onClick={() => onNavigate(key)}
+              title={!isOpen ? label : undefined}
+              className={`w-full flex items-center gap-2.5 rounded-md text-[13px] transition-all ${
+                isOpen ? 'px-2.5 py-2' : 'justify-center py-2.5'
+              } ${
+                active
+                  ? 'bg-brand-500/15 text-brand-400 font-medium'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+              }`}
+            >
+              <Icon size={17} strokeWidth={active ? 2 : 1.5} className="shrink-0" />
+              {isOpen && <span className="truncate">{label}</span>}
+            </button>
+          )
+        })}
       </nav>
 
-      {isOpen && (
-        <div className="p-4 border-t border-slate-700/50 text-[11px] text-slate-500 space-y-1">
-          <div className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            Live from eprocure.gov.bd
-          </div>
-          <div>458K+ awards &middot; 325K+ tenders</div>
+      <div className={`border-t border-slate-700/50 py-3 ${isOpen ? 'px-4' : 'px-2'}`}>
+        <div className="flex items-center gap-1.5">
+          <Radio size={10} className="text-emerald-500 animate-pulse" />
+          {isOpen ? (
+            <span className="text-[10px] text-slate-500">Live from eprocure.gov.bd</span>
+          ) : null}
         </div>
-      )}
+      </div>
     </aside>
   )
 }
