@@ -1,0 +1,10 @@
+node_modules
+node_modules/**
+data
+data/**
+scraper
+scraper/**
+dist
+dist/**
+package-lock.json
+*.json.bak
