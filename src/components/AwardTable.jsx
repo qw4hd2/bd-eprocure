@@ -1,0 +1,139 @@
+import React, { useState, useEffect } from 'react'
+import { useAwards } from '../hooks/useEGP'
+import { formatBDT } from '../utils/slt'
+
+export default function AwardTable({ onSelect }) {
+  const [page, setPage] = useState(1)
+  const [keyword, setKeyword] = useState('')
+  const [searchInput, setSearchInput] = useState('')
+  const [district, setDistrict] = useState('')
+  const [districts, setDistricts] = useState([])
+
+  useEffect(() => {
+    fetch('/api/districts').then(r => r.json()).then(d => setDistricts(d.districts || [])).catch(() => {})
+  }, [])
+
+  const effectiveKeyword = district ? (keyword ? `${keyword} ${district}` : district) : keyword
+  const { awards, totalRecords, totalPages, loading, error } = useAwards(page, effectiveKeyword, 25)
+
+  function handleSearch(e) {
+    e.preventDefault()
+    setKeyword(searchInput)
+    setPage(1)
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-bold text-white">Contract Awards</h1>
+        <span className="text-sm text-slate-400">
+          {totalRecords?.toLocaleString()} total awards
+          {loading && <span className="ml-2 text-brand-500 animate-pulse">loading...</span>}
+        </span>
+      </div>
+
+      <form onSubmit={handleSearch} className="flex flex-wrap gap-3">
+        <input
+          type="text"
+          placeholder="Search awards, winners, districts..."
+          value={searchInput}
+          onChange={e => setSearchInput(e.target.value)}
+          className="flex-1 min-w-[200px]"
+        />
+        <select
+          value={district}
+          onChange={e => { setDistrict(e.target.value); setPage(1) }}
+          className="bg-slate-800 text-white border border-slate-600 rounded-lg px-3 py-2 text-sm"
+        >
+          <option value="">All Districts</option>
+          {districts.map(d => <option key={d.value} value={d.label}>{d.label}</option>)}
+        </select>
+        <button type="submit" className="px-4 py-2 bg-brand-500 text-white rounded-lg text-sm hover:bg-brand-600 transition-colors">
+          Search
+        </button>
+        {(keyword || district) && (
+          <button type="button" onClick={() => { setKeyword(''); setSearchInput(''); setDistrict(''); setPage(1) }} className="px-3 py-2 text-slate-400 hover:text-white text-sm">
+            Clear
+          </button>
+        )}
+      </form>
+
+      {error && <div className="p-4 glass rounded-xl text-red-400 text-sm">Error: {error}</div>}
+
+      <div className="glass rounded-xl overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-slate-700/50 text-left">
+                <th className="px-4 py-3 text-xs text-slate-400 font-medium">Tender ID</th>
+                <th className="px-4 py-3 text-xs text-slate-400 font-medium">Description</th>
+                <th className="px-4 py-3 text-xs text-slate-400 font-medium">Procuring Entity</th>
+                <th className="px-4 py-3 text-xs text-slate-400 font-medium">District</th>
+                <th className="px-4 py-3 text-xs text-slate-400 font-medium">Winner</th>
+                <th className="px-4 py-3 text-xs text-slate-400 font-medium text-right">Contract Value</th>
+                <th className="px-4 py-3 text-xs text-slate-400 font-medium">Award Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              {awards.map((a, i) => (
+                <tr
+                  key={i}
+                  className="border-b border-slate-700/30 hover:bg-slate-700/20 cursor-pointer transition-colors"
+                  onClick={() => onSelect(a)}
+                >
+                  <td className="px-4 py-3 text-brand-500 font-mono text-xs">{a.tenderId}</td>
+                  <td className="px-4 py-3 max-w-xs truncate">{a.description}</td>
+                  <td className="px-4 py-3 text-xs text-slate-400 max-w-[180px] truncate">{a.procuringEntity}</td>
+                  <td className="px-4 py-3 text-xs">{a.district}</td>
+                  <td className="px-4 py-3 text-xs font-medium text-white">{a.winnerName}</td>
+                  <td className="px-4 py-3 text-right text-brand-500 font-medium">
+                    {formatBDT(a.contractValueCrore * 10000000)}
+                  </td>
+                  <td className="px-4 py-3 text-xs text-slate-400">{a.awardDate}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {loading && <div className="text-center py-8 text-slate-500 animate-pulse">Loading awards from e-GP...</div>}
+        {!loading && !awards.length && <div className="text-center py-12 text-slate-500">No awards found</div>}
+      </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-slate-400">Page {page} of {totalPages.toLocaleString()}</span>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setPage(p => Math.max(1, p - 1))}
+              disabled={page <= 1}
+              className="px-3 py-1.5 glass rounded-lg text-sm disabled:opacity-30 hover:bg-slate-700/50 transition-colors"
+            >
+              Previous
+            </button>
+            {[...Array(Math.min(5, totalPages))].map((_, i) => {
+              const p = Math.max(1, Math.min(page - 2, totalPages - 4)) + i
+              if (p > totalPages) return null
+              return (
+                <button
+                  key={p}
+                  onClick={() => setPage(p)}
+                  className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${p === page ? 'bg-brand-500 text-white' : 'glass hover:bg-slate-700/50'}`}
+                >
+                  {p}
+                </button>
+              )
+            })}
+            <button
+              onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+              disabled={page >= totalPages}
+              className="px-3 py-1.5 glass rounded-lg text-sm disabled:opacity-30 hover:bg-slate-700/50 transition-colors"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
