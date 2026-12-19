@@ -4,7 +4,8 @@ import { formatBDT } from '../utils/slt'
 import {
   Bell, TrendingUp, Trophy, Map, Scale, ScrollText, DollarSign,
   Search, Calculator, Lock, Ban, FileText, Award, ArrowRight,
-  Network, AlertTriangle, Clock, Swords
+  Network, AlertTriangle, Clock, Swords, ShieldAlert, Building2,
+  CalendarRange, LineChart, Landmark
 } from 'lucide-react'
 
 export default function Dashboard({ onViewTender, onNavigate }) {
@@ -83,14 +84,19 @@ export default function Dashboard({ onViewTender, onNavigate }) {
       </div>
 
       {/* Featured */}
-      <div className="grid md:grid-cols-2 gap-3">
-        <FeatureCard icon={AlertTriangle} color="amber" title="Anomaly Detector" desc="AI red-flag scanner — find suspicious patterns in awards" onClick={() => onNavigate('anomalies')} />
-        <FeatureCard icon={Network} color="emerald" title="Ownership Network" desc="Cross-reference beneficial owners to find hidden connections" onClick={() => onNavigate('ownership')} />
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <FeatureCard icon={ShieldAlert} color="red" title="Cartel Detector" desc="Find bidding rings — companies colluding or taking turns" onClick={() => onNavigate('cartel')} />
+        <FeatureCard icon={AlertTriangle} color="amber" title="Anomaly Detector" desc="AI red-flag scanner — suspicious patterns in awards" onClick={() => onNavigate('anomalies')} />
+        <FeatureCard icon={Network} color="emerald" title="Ownership Network" desc="Cross-reference beneficial owners for hidden connections" onClick={() => onNavigate('ownership')} />
       </div>
 
       {/* Tools Grid */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
         <ToolCard icon={Bell} label="Tender Alerts" color="blue" onClick={() => onNavigate('alerts')} />
+        <ToolCard icon={Building2} label="PE Scoreboard" color="purple" onClick={() => onNavigate('pe-score')} />
+        <ToolCard icon={Landmark} label="Ministry Spend" color="purple" onClick={() => onNavigate('ministry')} />
+        <ToolCard icon={CalendarRange} label="Seasonal Intel" color="cyan" onClick={() => onNavigate('seasonal')} />
+        <ToolCard icon={LineChart} label="Growth Tracker" color="cyan" onClick={() => onNavigate('growth')} />
         <ToolCard icon={TrendingUp} label="Price Trends" color="cyan" onClick={() => onNavigate('trends')} />
         <ToolCard icon={Map} label="District Map" color="blue" onClick={() => onNavigate('heatmap')} />
         <ToolCard icon={Trophy} label="Win Rate" color="purple" onClick={() => onNavigate('winrate')} />
@@ -149,8 +155,8 @@ function MetricCard({ label, value, icon: Icon, color, sub, onClick }) {
 }
 
 function FeatureCard({ icon: Icon, color, title, desc, onClick }) {
-  const border = { emerald: 'border-emerald-500/20 hover:border-emerald-500/40', amber: 'border-amber-500/20 hover:border-amber-500/40' }
-  const text = { emerald: 'text-emerald-400', amber: 'text-amber-400' }
+  const border = { emerald: 'border-emerald-500/20 hover:border-emerald-500/40', amber: 'border-amber-500/20 hover:border-amber-500/40', red: 'border-red-500/20 hover:border-red-500/40' }
+  const text = { emerald: 'text-emerald-400', amber: 'text-amber-400', red: 'text-red-400' }
   return (
     <div className={`glass rounded-xl p-4 cursor-pointer transition-colors border ${border[color]}`} onClick={onClick}>
       <div className="flex items-start gap-3">

@@ -2,7 +2,8 @@ import React from 'react'
 import {
   LayoutDashboard, Bell, FileText, Award, Lock, Scale, TrendingUp,
   Map, Trophy, ScrollText, DollarSign, Search, Calculator, Ban,
-  Network, AlertTriangle, Clock, Swords,
+  Network, AlertTriangle, Clock, Swords, ShieldAlert, Building2,
+  CalendarRange, LineChart, Landmark,
   ChevronLeft, ChevronRight, Radio
 } from 'lucide-react'
 
@@ -10,13 +11,18 @@ const NAV = [
   { key: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
   { key: 'alerts', label: 'Tender Alerts', Icon: Bell },
   { key: 'anomalies', label: 'Anomaly Scan', Icon: AlertTriangle, isNew: true },
+  { key: 'cartel', label: 'Cartel Detector', Icon: ShieldAlert, isNew: true },
   { key: 'tenders', label: 'Live Tenders', Icon: FileText },
   { key: 'awards', label: 'Contract Awards', Icon: Award },
+  { key: 'pe-score', label: 'PE Scoreboard', Icon: Building2, isNew: true },
+  { key: 'ministry', label: 'Ministry Spend', Icon: Landmark, isNew: true },
   { key: 'plans', label: 'Budget Plans', Icon: Lock },
   { key: 'compare', label: 'Budget vs Actual', Icon: Scale },
   { key: 'trends', label: 'Price Trends', Icon: TrendingUp },
   { key: 'heatmap', label: 'District Map', Icon: Map },
+  { key: 'seasonal', label: 'Seasonal Intel', Icon: CalendarRange, isNew: true },
   { key: 'winrate', label: 'Win Rate', Icon: Trophy },
+  { key: 'growth', label: 'Growth Tracker', Icon: LineChart, isNew: true },
   { key: 'ownership', label: 'Owner Network', Icon: Network, isNew: true },
   { key: 'rivalry', label: 'Rivalry Map', Icon: Swords, isNew: true },
   { key: 'timeline', label: 'Tender Timeline', Icon: Clock, isNew: true },

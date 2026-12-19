@@ -18,6 +18,11 @@ import OwnershipNetwork from './components/OwnershipNetwork'
 import AnomalyDetector from './components/AnomalyDetector'
 import TenderTimeline from './components/TenderTimeline'
 import RivalryMap from './components/RivalryMap'
+import CartelDetector from './components/CartelDetector'
+import PEScoreboard from './components/PEScoreboard'
+import SeasonalIntel from './components/SeasonalIntel'
+import ContractorGrowth from './components/ContractorGrowth'
+import MinistrySpending from './components/MinistrySpending'
 import Sidebar from './components/Sidebar'
 
 export default function App() {
@@ -68,6 +73,16 @@ export default function App() {
         return <TenderTimeline />
       case 'rivalry':
         return <RivalryMap />
+      case 'cartel':
+        return <CartelDetector />
+      case 'pe-score':
+        return <PEScoreboard />
+      case 'seasonal':
+        return <SeasonalIntel />
+      case 'growth':
+        return <ContractorGrowth />
+      case 'ministry':
+        return <MinistrySpending />
       case 'detail':
         return <TenderDetail tender={selectedTender} onBack={() => setPage('tenders')} />
       default:
