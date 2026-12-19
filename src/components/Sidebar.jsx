@@ -2,12 +2,14 @@ import React from 'react'
 import {
   LayoutDashboard, Bell, FileText, Award, Lock, Scale, TrendingUp,
   Map, Trophy, ScrollText, DollarSign, Search, Calculator, Ban,
+  Network, AlertTriangle, Clock, Swords,
   ChevronLeft, ChevronRight, Radio
 } from 'lucide-react'
 
 const NAV = [
   { key: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
   { key: 'alerts', label: 'Tender Alerts', Icon: Bell },
+  { key: 'anomalies', label: 'Anomaly Scan', Icon: AlertTriangle, isNew: true },
   { key: 'tenders', label: 'Live Tenders', Icon: FileText },
   { key: 'awards', label: 'Contract Awards', Icon: Award },
   { key: 'plans', label: 'Budget Plans', Icon: Lock },
@@ -15,6 +17,9 @@ const NAV = [
   { key: 'trends', label: 'Price Trends', Icon: TrendingUp },
   { key: 'heatmap', label: 'District Map', Icon: Map },
   { key: 'winrate', label: 'Win Rate', Icon: Trophy },
+  { key: 'ownership', label: 'Owner Network', Icon: Network, isNew: true },
+  { key: 'rivalry', label: 'Rivalry Map', Icon: Swords, isNew: true },
+  { key: 'timeline', label: 'Tender Timeline', Icon: Clock, isNew: true },
   { key: 'ecms', label: 'eExperience', Icon: ScrollText },
   { key: 'blacklist', label: 'Blacklist', Icon: Ban },
   { key: 'rate', label: 'Rate Suggester', Icon: DollarSign },
@@ -38,7 +43,7 @@ export default function Sidebar({ currentPage, onNavigate, isOpen, onToggle }) {
       </div>
 
       <nav className="flex-1 py-2 px-1.5 space-y-0.5 overflow-y-auto scrollbar-thin">
-        {NAV.map(({ key, label, Icon }) => {
+        {NAV.map(({ key, label, Icon, isNew }) => {
           const active = currentPage === key
           return (
             <button
@@ -55,6 +60,7 @@ export default function Sidebar({ currentPage, onNavigate, isOpen, onToggle }) {
             >
               <Icon size={17} strokeWidth={active ? 2 : 1.5} className="shrink-0" />
               {isOpen && <span className="truncate">{label}</span>}
+              {isOpen && isNew && <span className="ml-auto px-1.5 py-0.5 bg-brand-500/20 text-brand-400 rounded text-[9px] font-bold shrink-0">NEW</span>}
             </button>
           )
         })}

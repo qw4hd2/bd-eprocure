@@ -14,6 +14,10 @@ import PriceTrends from './components/PriceTrends'
 import DistrictHeatmap from './components/DistrictHeatmap'
 import TenderAlerts from './components/TenderAlerts'
 import DebarmentList from './components/DebarmentList'
+import OwnershipNetwork from './components/OwnershipNetwork'
+import AnomalyDetector from './components/AnomalyDetector'
+import TenderTimeline from './components/TenderTimeline'
+import RivalryMap from './components/RivalryMap'
 import Sidebar from './components/Sidebar'
 
 export default function App() {
@@ -56,6 +60,14 @@ export default function App() {
         return <TenderAlerts />
       case 'blacklist':
         return <DebarmentList />
+      case 'ownership':
+        return <OwnershipNetwork />
+      case 'anomalies':
+        return <AnomalyDetector />
+      case 'timeline':
+        return <TenderTimeline />
+      case 'rivalry':
+        return <RivalryMap />
       case 'detail':
         return <TenderDetail tender={selectedTender} onBack={() => setPage('tenders')} />
       default:

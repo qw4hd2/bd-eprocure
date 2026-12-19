@@ -3,7 +3,8 @@ import { useTenders, useAwards } from '../hooks/useEGP'
 import { formatBDT } from '../utils/slt'
 import {
   Bell, TrendingUp, Trophy, Map, Scale, ScrollText, DollarSign,
-  Search, Calculator, Lock, Ban, FileText, Award, ArrowRight
+  Search, Calculator, Lock, Ban, FileText, Award, ArrowRight,
+  Network, AlertTriangle, Clock, Swords
 } from 'lucide-react'
 
 export default function Dashboard({ onViewTender, onNavigate }) {
@@ -83,15 +84,19 @@ export default function Dashboard({ onViewTender, onNavigate }) {
 
       {/* Featured */}
       <div className="grid md:grid-cols-2 gap-3">
-        <FeatureCard icon={Bell} color="emerald" title="Tender Alert Monitor" desc="Set keywords, get alerted on new live tenders" onClick={() => onNavigate('alerts')} />
-        <FeatureCard icon={Lock} color="amber" title="Budget Plans — Hidden Budgets" desc="Official estimated costs before bidding starts" onClick={() => onNavigate('plans')} />
+        <FeatureCard icon={AlertTriangle} color="amber" title="Anomaly Detector" desc="AI red-flag scanner — find suspicious patterns in awards" onClick={() => onNavigate('anomalies')} />
+        <FeatureCard icon={Network} color="emerald" title="Ownership Network" desc="Cross-reference beneficial owners to find hidden connections" onClick={() => onNavigate('ownership')} />
       </div>
 
       {/* Tools Grid */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+        <ToolCard icon={Bell} label="Tender Alerts" color="blue" onClick={() => onNavigate('alerts')} />
         <ToolCard icon={TrendingUp} label="Price Trends" color="cyan" onClick={() => onNavigate('trends')} />
         <ToolCard icon={Map} label="District Map" color="blue" onClick={() => onNavigate('heatmap')} />
         <ToolCard icon={Trophy} label="Win Rate" color="purple" onClick={() => onNavigate('winrate')} />
+        <ToolCard icon={Swords} label="Rivalry Map" color="purple" onClick={() => onNavigate('rivalry')} />
+        <ToolCard icon={Clock} label="Tender Timeline" color="cyan" onClick={() => onNavigate('timeline')} />
+        <ToolCard icon={Lock} label="Budget Plans" color="cyan" onClick={() => onNavigate('plans')} />
         <ToolCard icon={Scale} label="Budget vs Actual" color="cyan" onClick={() => onNavigate('compare')} />
         <ToolCard icon={ScrollText} label="eExperience" color="slate" onClick={() => onNavigate('ecms')} />
         <ToolCard icon={Ban} label="Blacklist" color="red" onClick={() => onNavigate('blacklist')} />

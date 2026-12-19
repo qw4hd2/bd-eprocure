@@ -288,6 +288,332 @@ async function handleBidAnalysis(query) {
   return result
 }
 
+// === OWNERSHIP NETWORK ===
+async function handleOwnership(query) {
+  const { keyword = '', contractor = '', pages = '3' } = query
+  if (!keyword && !contractor) return { error: 'keyword or contractor required' }
+  const pageCount = Math.min(parseInt(pages) || 3, 5)
+
+  const fetches = []
+  for (let p = 1; p <= pageCount; p++) {
+    fetches.push(fetchPOST('/SearchNoaServlet', {
+      keyword: keyword || contractor, pageNo: String(p), size: '50',
+    }))
+  }
+  const htmlPages = await Promise.all(fetches)
+  const awards = []
+  for (const html of htmlPages) awards.push(...parseAwardRows(html))
+
+  const detailFetches = awards.slice(0, 20).map(a =>
+    fetchGET(`/resources/common/ViewAwardedContracts.jsp?pkgLotId=${a.pkgLotId}&tenderid=${a.tenderId}`)
+      .then(html => ({ award: a, html }))
+      .catch(() => null)
+  )
+  const details = (await Promise.all(detailFetches)).filter(Boolean)
+
+  const ownerMap = {}
+  const companyOwners = {}
+  for (const { award, html } of details) {
+    const boSection = html.match(/Beneficial\s*Ownership[\s\S]*?<table[^>]*>([\s\S]*?)<\/table>/i)
+    if (!boSection) continue
+    const rowRe = /<tr[^>]*>([\s\S]*?)<\/tr>/gi
+    let m
+    const owners = []
+    while ((m = rowRe.exec(boSection[1])) !== null) {
+      const cells = []
+      const cellRe = /<td[^>]*>([\s\S]*?)<\/td>/gi
+      let cm
+      while ((cm = cellRe.exec(m[1])) !== null) cells.push(strip(cm[1]))
+      if (cells.length >= 3 && !isNaN(parseInt(cells[0]))) {
+        const owner = { name: cells[1], designation: cells[2], ownership: cells[3] || '' }
+        owners.push(owner)
+        const key = owner.name.toLowerCase().trim()
+        if (!ownerMap[key]) ownerMap[key] = { name: owner.name, companies: [], totalAwards: 0, totalValue: 0 }
+        ownerMap[key].companies.push(award.winnerName)
+        ownerMap[key].totalAwards++
+        ownerMap[key].totalValue += award.contractValueCrore * 10000000
+      }
+    }
+    const compKey = award.winnerName.toLowerCase().trim()
+    if (!companyOwners[compKey]) companyOwners[compKey] = { name: award.winnerName, owners: [], awards: 0, value: 0 }
+    companyOwners[compKey].owners.push(...owners)
+    companyOwners[compKey].awards++
+    companyOwners[compKey].value += award.contractValueCrore * 10000000
+  }
+
+  for (const k of Object.keys(ownerMap)) {
+    ownerMap[k].companies = [...new Set(ownerMap[k].companies)]
+  }
+  for (const k of Object.keys(companyOwners)) {
+    const seen = new Set()
+    companyOwners[k].owners = companyOwners[k].owners.filter(o => {
+      const key = o.name.toLowerCase()
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+  }
+
+  const crossLinks = Object.values(ownerMap).filter(o => o.companies.length > 1)
+    .sort((a, b) => b.companies.length - a.companies.length)
+
+  return {
+    keyword: keyword || contractor,
+    awardsScanned: details.length,
+    totalOwners: Object.keys(ownerMap).length,
+    crossLinkedOwners: crossLinks.length,
+    owners: Object.values(ownerMap).sort((a, b) => b.totalAwards - a.totalAwards).slice(0, 50),
+    companies: Object.values(companyOwners).sort((a, b) => b.value - a.value).slice(0, 30),
+    connections: crossLinks.slice(0, 20),
+  }
+}
+
+// === ANOMALY DETECTOR ===
+async function handleAnomalies(query) {
+  const { keyword = '', pages = '4' } = query
+  const pageCount = Math.min(parseInt(pages) || 4, 6)
+
+  const fetches = []
+  for (let p = 1; p <= pageCount; p++) {
+    fetches.push(fetchPOST('/SearchNoaServlet', { keyword, pageNo: String(p), size: '50' }))
+  }
+  const htmlPages = await Promise.all(fetches)
+  const awards = []
+  for (const html of htmlPages) awards.push(...parseAwardRows(html))
+
+  const anomalies = []
+
+  const winnerCount = {}
+  for (const a of awards) {
+    const k = a.winnerName.toLowerCase().trim()
+    winnerCount[k] = (winnerCount[k] || 0) + 1
+  }
+  const repeatWinners = Object.entries(winnerCount)
+    .filter(([, c]) => c >= 3)
+    .sort((a, b) => b[1] - a[1])
+  for (const [name, count] of repeatWinners) {
+    const pct = Math.round((count / awards.length) * 100)
+    const totalVal = awards.filter(a => a.winnerName.toLowerCase().trim() === name)
+      .reduce((s, a) => s + a.contractValueCrore * 10000000, 0)
+    anomalies.push({
+      type: 'repeat-winner', severity: pct > 20 ? 'high' : 'medium',
+      title: `${awards.find(a => a.winnerName.toLowerCase().trim() === name)?.winnerName} won ${count}/${awards.length} awards (${pct}%)`,
+      detail: `Total value: ৳${(totalVal / 10000000).toFixed(2)} Cr across ${count} contracts`,
+      company: awards.find(a => a.winnerName.toLowerCase().trim() === name)?.winnerName,
+      count, percent: pct, totalValue: totalVal,
+    })
+  }
+
+  const districtWinner = {}
+  for (const a of awards) {
+    const dk = `${a.district}|||${a.winnerName.toLowerCase().trim()}`
+    if (!districtWinner[dk]) districtWinner[dk] = { district: a.district, winner: a.winnerName, count: 0, value: 0 }
+    districtWinner[dk].count++
+    districtWinner[dk].value += a.contractValueCrore * 10000000
+  }
+  const districtCounts = {}
+  for (const a of awards) districtCounts[a.district] = (districtCounts[a.district] || 0) + 1
+  for (const [, d] of Object.entries(districtWinner)) {
+    const totalInDistrict = districtCounts[d.district] || 1
+    const pct = Math.round((d.count / totalInDistrict) * 100)
+    if (d.count >= 2 && pct >= 50) {
+      anomalies.push({
+        type: 'district-monopoly', severity: pct >= 80 ? 'high' : 'medium',
+        title: `${d.winner} dominates ${d.district} (${d.count}/${totalInDistrict} = ${pct}%)`,
+        detail: `৳${(d.value / 10000000).toFixed(2)} Cr in ${d.district}`,
+        district: d.district, company: d.winner, count: d.count, percent: pct, totalValue: d.value,
+      })
+    }
+  }
+
+  const singlePE = {}
+  for (const a of awards) {
+    const pk = `${a.procuringEntity}|||${a.winnerName.toLowerCase().trim()}`
+    if (!singlePE[pk]) singlePE[pk] = { pe: a.procuringEntity, winner: a.winnerName, count: 0, value: 0 }
+    singlePE[pk].count++
+    singlePE[pk].value += a.contractValueCrore * 10000000
+  }
+  for (const [, d] of Object.entries(singlePE)) {
+    if (d.count >= 3) {
+      anomalies.push({
+        type: 'pe-favorite', severity: d.count >= 5 ? 'high' : 'medium',
+        title: `${d.winner} won ${d.count} awards from ${d.pe}`,
+        detail: `Same procuring entity, same winner — ৳${(d.value / 10000000).toFixed(2)} Cr total`,
+        procuringEntity: d.pe, company: d.winner, count: d.count, totalValue: d.value,
+      })
+    }
+  }
+
+  const valueSorted = [...awards].sort((a, b) => b.contractValueCrore - a.contractValueCrore)
+  const top3 = valueSorted.slice(0, 3)
+  for (const a of top3) {
+    if (a.contractValueCrore > 10) {
+      anomalies.push({
+        type: 'high-value', severity: a.contractValueCrore > 50 ? 'high' : 'low',
+        title: `High-value award: ৳${a.contractValueCrore.toFixed(2)} Cr to ${a.winnerName}`,
+        detail: `${a.description} — ${a.procuringEntity}, ${a.district}`,
+        company: a.winnerName, totalValue: a.contractValueCrore * 10000000,
+      })
+    }
+  }
+
+  anomalies.sort((a, b) => {
+    const sev = { high: 3, medium: 2, low: 1 }
+    return (sev[b.severity] || 0) - (sev[a.severity] || 0)
+  })
+
+  return {
+    keyword: keyword || '(all recent)',
+    awardsAnalyzed: awards.length,
+    anomaliesFound: anomalies.length,
+    highSeverity: anomalies.filter(a => a.severity === 'high').length,
+    mediumSeverity: anomalies.filter(a => a.severity === 'medium').length,
+    lowSeverity: anomalies.filter(a => a.severity === 'low').length,
+    anomalies: anomalies.slice(0, 30),
+  }
+}
+
+// === TENDER TIMELINE ===
+async function handleTimeline(query) {
+  const { tenderId } = query
+  if (!tenderId) return { error: 'tenderId required' }
+
+  const [tenderHtml, awardsHtml] = await Promise.all([
+    fetchPOST('/resources/common/ViewTender.jsp', { id: tenderId, h: 't' }),
+    fetchPOST('/SearchNoaServlet', { keyword: tenderId, pageNo: '1', size: '5' }).catch(() => ''),
+  ])
+
+  const data = {}
+  const rowRe = /<tr[^>]*>([\s\S]*?)<\/tr>/g
+  let m
+  while ((m = rowRe.exec(tenderHtml)) !== null) {
+    const cells = []
+    const cellRe = /<td[^>]*>([\s\S]*?)<\/td>/g
+    let cm
+    while ((cm = cellRe.exec(m[1])) !== null) cells.push(strip(cm[1]))
+    if (cells.length >= 2 && cells[0]) {
+      const key = cells[0].replace(/\s*:\s*$/, '').trim()
+      if (key && key.length < 200) data[key] = cells[1]
+    }
+  }
+
+  const events = []
+  const addEvent = (label, dateStr, type) => {
+    if (!dateStr) return
+    const d = parseDate(dateStr)
+    if (!d) {
+      events.push({ label, date: dateStr, timestamp: 0, type })
+      return
+    }
+    events.push({ label, date: dateStr, timestamp: d.getTime(), type })
+  }
+
+  addEvent('Published', data['Scheduled Tender/Proposal Publication Date and Time'] || data['Invitation Date'], 'milestone')
+  addEvent('Closing Date', data['Tender/Proposal     Closing Date and Time'] || data['Tender/Proposal Closing Date and Time'] || data['Closing Date'], 'deadline')
+  addEvent('Opening Date', data['Tender/Proposal    Opening Date and Time'] || data['Tender/Proposal Opening Date and Time'], 'milestone')
+
+  const awardRows = parseAwardRows(awardsHtml)
+  const matched = awardRows.find(a => a.tenderId === tenderId)
+
+  if (matched?.pkgLotId) {
+    try {
+      const awardDetail = await fetchGET(`/resources/common/ViewAwardedContracts.jsp?pkgLotId=${matched.pkgLotId}&tenderid=${tenderId}`)
+      const ad = {}
+      const rowRe2 = /<tr[^>]*>([\s\S]*?)<\/tr>/g
+      let m2
+      while ((m2 = rowRe2.exec(awardDetail)) !== null) {
+        const cells = []
+        const cellRe = /<td[^>]*>([\s\S]*?)<\/td>/g
+        let cm
+        while ((cm = cellRe.exec(m2[1])) !== null) cells.push(strip(cm[1]))
+        if (cells.length >= 2 && cells[0]) {
+          const key = cells[0].replace(/\s*:\s*$/, '').trim()
+          if (key && key.length < 200) ad[key] = cells[1]
+        }
+      }
+      addEvent('NOA Date', ad['Date of Notification of Award'] || ad['NOA Date'], 'milestone')
+      addEvent('Contract Signed', ad['Date of Contract Signing'], 'milestone')
+      addEvent('Contract Start', ad['Proposed Date of Contract Start'], 'milestone')
+      addEvent('Contract End', ad['Proposed Date of Contract Completion'], 'deadline')
+    } catch (e) {}
+  }
+
+  events.sort((a, b) => a.timestamp - b.timestamp)
+
+  return {
+    tenderId,
+    title: data['Brief Description of Goods and Related Service'] || data['Brief Description of Works and Related Service'] || '',
+    procuringEntity: data['Procuring Entity Name'] || '',
+    method: data['Procurement Method'] || '',
+    estimatedCost: data['Official Estimated Cost'] || data['Estimated Cost'] || '',
+    tendersSold: parseInt(data['No. of Tenders Sold']) || 0,
+    tendersReceived: parseInt(data['No. of Tenders Received']) || 0,
+    status: data['Tender/Proposal Status'] || '',
+    timeline: events.filter(e => e.date),
+    awardInfo: matched ? { winner: matched.winnerName, value: matched.contractValueCrore, district: matched.district } : null,
+  }
+}
+
+// === RIVALRY MAP ===
+async function handleRivalry(query) {
+  const { company1, company2 } = query
+  if (!company1 || !company2) return { error: 'company1 and company2 required' }
+
+  const [html1, html2] = await Promise.all([
+    fetchPOST('/SearchNoaServlet', { keyword: company1, pageNo: '1', size: '50' }),
+    fetchPOST('/SearchNoaServlet', { keyword: company2, pageNo: '1', size: '50' }),
+  ])
+
+  const awards1 = parseAwardRows(html1)
+  const awards2 = parseAwardRows(html2)
+
+  const wins1 = awards1.filter(a => a.winnerName.toLowerCase().includes(company1.toLowerCase()))
+  const wins2 = awards2.filter(a => a.winnerName.toLowerCase().includes(company2.toLowerCase()))
+
+  const tenderIds1 = new Set(awards1.map(a => a.tenderId))
+  const tenderIds2 = new Set(awards2.map(a => a.tenderId))
+  const sharedTenders = [...tenderIds1].filter(id => tenderIds2.has(id))
+
+  const headToHead = []
+  for (const tid of sharedTenders) {
+    const a1 = awards1.find(a => a.tenderId === tid)
+    const a2 = awards2.find(a => a.tenderId === tid)
+    if (a1 && a2) {
+      const winner = a1.winnerName.toLowerCase().includes(company1.toLowerCase()) ? company1
+        : a1.winnerName.toLowerCase().includes(company2.toLowerCase()) ? company2 : 'Other'
+      headToHead.push({
+        tenderId: tid, description: a1.description, district: a1.district,
+        value: a1.contractValueCrore, winner, awardDate: a1.awardDate,
+      })
+    }
+  }
+
+  const dist1 = {}, dist2 = {}
+  wins1.forEach(w => { dist1[w.district] = (dist1[w.district] || 0) + 1 })
+  wins2.forEach(w => { dist2[w.district] = (dist2[w.district] || 0) + 1 })
+
+  const h2hWins1 = headToHead.filter(h => h.winner === company1).length
+  const h2hWins2 = headToHead.filter(h => h.winner === company2).length
+
+  return {
+    company1: {
+      name: company1, totalWins: wins1.length,
+      totalValue: wins1.reduce((s, w) => s + w.contractValueCrore * 10000000, 0),
+      topDistricts: Object.entries(dist1).sort((a, b) => b[1] - a[1]).slice(0, 5),
+      h2hWins: h2hWins1,
+    },
+    company2: {
+      name: company2, totalWins: wins2.length,
+      totalValue: wins2.reduce((s, w) => s + w.contractValueCrore * 10000000, 0),
+      topDistricts: Object.entries(dist2).sort((a, b) => b[1] - a[1]).slice(0, 5),
+      h2hWins: h2hWins2,
+    },
+    sharedTenders: sharedTenders.length,
+    headToHead: headToHead.slice(0, 20),
+    verdict: h2hWins1 > h2hWins2 ? company1 : h2hWins2 > h2hWins1 ? company2 : 'Tied',
+  }
+}
+
 // === DEBARMENT ===
 async function handleDebarment(query) {
   const status = query.status || 'Live'
@@ -340,7 +666,11 @@ export default async function handler(req, res) {
       case 'alerts': result = await handleAlerts(query); break
       case 'bid-analysis': result = await handleBidAnalysis(query); break
       case 'debarment': result = await handleDebarment(query); break
-      default: return res.status(400).json({ error: 'Invalid action. Use: win-rate, price-trends, district-spend, alerts, bid-analysis, debarment' })
+      case 'ownership': result = await handleOwnership(query); break
+      case 'anomalies': result = await handleAnomalies(query); break
+      case 'timeline': result = await handleTimeline(query); break
+      case 'rivalry': result = await handleRivalry(query); break
+      default: return res.status(400).json({ error: 'Invalid action' })
     }
     if (result.error) return res.status(400).json(result)
     return res.json(result)

@@ -26,10 +26,21 @@ export default function AwardTable({ onSelect }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-bold text-white">Contract Awards</h1>
-        <span className="text-sm text-slate-400">
-          {totalRecords?.toLocaleString()} total awards
-          {loading && <span className="ml-2 text-brand-500 animate-pulse">loading...</span>}
-        </span>
+        <div className="flex items-center gap-3">
+          {awards.length > 0 && (
+            <button onClick={() => {
+              const rows = [['Tender ID', 'Description', 'Procuring Entity', 'District', 'Winner', 'Contract Value (Cr)', 'Award Date']]
+              awards.forEach(a => rows.push([a.tenderId, a.description, a.procuringEntity, a.district, a.winnerName, a.contractValueCrore, a.awardDate]))
+              const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n')
+              const blob = new Blob([csv], { type: 'text/csv' })
+              const el = document.createElement('a'); el.href = URL.createObjectURL(blob); el.download = 'awards.csv'; el.click()
+            }} className="px-3 py-1.5 text-xs bg-slate-700 text-slate-300 rounded-lg hover:bg-slate-600">Export CSV</button>
+          )}
+          <span className="text-sm text-slate-400">
+            {totalRecords?.toLocaleString()} total awards
+            {loading && <span className="ml-2 text-brand-500 animate-pulse">loading...</span>}
+          </span>
+        </div>
       </div>
 
       <form onSubmit={handleSearch} className="flex flex-wrap gap-3">

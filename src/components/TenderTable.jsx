@@ -34,10 +34,21 @@ export default function TenderTable({ onSelect }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-bold text-white">Live Tenders</h1>
-        <span className="text-sm text-slate-400">
-          {totalRecords?.toLocaleString()} total tenders
-          {loading && <span className="ml-2 text-brand-500 animate-pulse">loading...</span>}
-        </span>
+        <div className="flex items-center gap-3">
+          {tenders.length > 0 && (
+            <button onClick={() => {
+              const rows = [['Tender ID', 'Description', 'Ministry', 'Method', 'Status', 'Closing Date']]
+              tenders.forEach(t => rows.push([t.tenderId, t.description, t.ministry, t.method, t.status, t.closingDate]))
+              const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n')
+              const blob = new Blob([csv], { type: 'text/csv' })
+              const el = document.createElement('a'); el.href = URL.createObjectURL(blob); el.download = 'tenders.csv'; el.click()
+            }} className="px-3 py-1.5 text-xs bg-slate-700 text-slate-300 rounded-lg hover:bg-slate-600">Export CSV</button>
+          )}
+          <span className="text-sm text-slate-400">
+            {totalRecords?.toLocaleString()} total tenders
+            {loading && <span className="ml-2 text-brand-500 animate-pulse">loading...</span>}
+          </span>
+        </div>
       </div>
 
       <form onSubmit={handleSearch} className="flex flex-wrap gap-3">
