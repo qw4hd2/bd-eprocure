@@ -5,7 +5,8 @@ import {
   Bell, TrendingUp, Trophy, Map, Scale, ScrollText, DollarSign,
   Search, Calculator, Lock, Ban, FileText, Award, ArrowRight,
   Network, AlertTriangle, Clock, Swords, ShieldAlert, Building2,
-  CalendarRange, LineChart, Landmark
+  CalendarRange, LineChart, Landmark, Target, PieChart, Layers,
+  SearchCode, Star, GitCompare, Printer
 } from 'lucide-react'
 
 export default function Dashboard({ onViewTender, onNavigate }) {
@@ -92,16 +93,23 @@ export default function Dashboard({ onViewTender, onNavigate }) {
 
       {/* Tools Grid */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+        <ToolCard icon={SearchCode} label="Universal Search" color="blue" onClick={() => onNavigate('search')} />
+        <ToolCard icon={Target} label="Bid Predictor" color="cyan" onClick={() => onNavigate('bid-predict')} />
+        <ToolCard icon={PieChart} label="Market Share" color="purple" onClick={() => onNavigate('market-share')} />
         <ToolCard icon={Bell} label="Tender Alerts" color="blue" onClick={() => onNavigate('alerts')} />
         <ToolCard icon={Building2} label="PE Scoreboard" color="purple" onClick={() => onNavigate('pe-score')} />
         <ToolCard icon={Landmark} label="Ministry Spend" color="purple" onClick={() => onNavigate('ministry')} />
+        <ToolCard icon={Layers} label="Method Analysis" color="cyan" onClick={() => onNavigate('methods')} />
         <ToolCard icon={CalendarRange} label="Seasonal Intel" color="cyan" onClick={() => onNavigate('seasonal')} />
         <ToolCard icon={LineChart} label="Growth Tracker" color="cyan" onClick={() => onNavigate('growth')} />
         <ToolCard icon={TrendingUp} label="Price Trends" color="cyan" onClick={() => onNavigate('trends')} />
         <ToolCard icon={Map} label="District Map" color="blue" onClick={() => onNavigate('heatmap')} />
         <ToolCard icon={Trophy} label="Win Rate" color="purple" onClick={() => onNavigate('winrate')} />
         <ToolCard icon={Swords} label="Rivalry Map" color="purple" onClick={() => onNavigate('rivalry')} />
+        <ToolCard icon={GitCompare} label="Compare Mode" color="blue" onClick={() => onNavigate('vs')} />
         <ToolCard icon={Clock} label="Tender Timeline" color="cyan" onClick={() => onNavigate('timeline')} />
+        <ToolCard icon={Star} label="Watchlist" color="blue" onClick={() => onNavigate('watchlist')} />
+        <ToolCard icon={Printer} label="PDF Report" color="slate" onClick={() => onNavigate('report')} />
         <ToolCard icon={Lock} label="Budget Plans" color="cyan" onClick={() => onNavigate('plans')} />
         <ToolCard icon={Scale} label="Budget vs Actual" color="cyan" onClick={() => onNavigate('compare')} />
         <ToolCard icon={ScrollText} label="eExperience" color="slate" onClick={() => onNavigate('ecms')} />

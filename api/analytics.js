@@ -921,6 +921,305 @@ async function handleMinistrySpend(query) {
   }
 }
 
+// === BID PRICE PREDICTOR ===
+async function handleBidPredict(query) {
+  const { keyword, district = '' } = query
+  if (!keyword) return { error: 'keyword required (sector/item)' }
+  const fetches = []
+  for (let p = 1; p <= 5; p++) fetches.push(fetchPOST('/SearchNoaServlet', { keyword: district ? `${keyword} ${district}` : keyword, pageNo: String(p), size: '50' }))
+  const htmlPages = await Promise.all(fetches)
+  const awards = []
+  for (const html of htmlPages) awards.push(...parseAwardRows(html))
+
+  const values = awards.map(a => a.contractValueCrore * 10000000).filter(v => v > 0).sort((a, b) => a - b)
+  if (values.length < 3) return { error: 'Not enough data for prediction (need 3+ awards)', keyword, district, found: values.length }
+
+  const sum = values.reduce((s, v) => s + v, 0)
+  const mean = sum / values.length
+  const median = values.length % 2 === 0 ? (values[values.length / 2 - 1] + values[values.length / 2]) / 2 : values[Math.floor(values.length / 2)]
+  const p25 = values[Math.floor(values.length * 0.25)]
+  const p75 = values[Math.floor(values.length * 0.75)]
+  const stddev = Math.sqrt(values.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / values.length)
+
+  const byDistrict = {}
+  for (const a of awards) {
+    if (!byDistrict[a.district]) byDistrict[a.district] = []
+    byDistrict[a.district].push(a.contractValueCrore * 10000000)
+  }
+  const districtStats = Object.entries(byDistrict).map(([d, vals]) => ({
+    district: d, count: vals.length, avg: vals.reduce((s, v) => s + v, 0) / vals.length,
+    min: Math.min(...vals), max: Math.max(...vals),
+  })).sort((a, b) => b.count - a.count)
+
+  const recentAwards = awards.slice(0, 10).map(a => ({
+    description: a.description, winner: a.winnerName, district: a.district,
+    value: a.contractValueCrore * 10000000, date: a.awardDate,
+  }))
+
+  return {
+    keyword, district: district || '(all)', sampleSize: values.length,
+    prediction: {
+      recommended: Math.round(p25 * 0.95),
+      competitive: Math.round(p25),
+      safe: Math.round(median),
+      aggressive: Math.round(values[Math.floor(values.length * 0.1)]),
+    },
+    stats: {
+      mean: Math.round(mean), median: Math.round(median),
+      p25: Math.round(p25), p75: Math.round(p75),
+      min: Math.round(values[0]), max: Math.round(values[values.length - 1]),
+      stddev: Math.round(stddev),
+    },
+    districtStats: districtStats.slice(0, 15), recentAwards,
+  }
+}
+
+// === MARKET SHARE / HHI ===
+async function handleMarketShare(query) {
+  const { keyword = '', district = '', pages = '5' } = query
+  const pageCount = Math.min(parseInt(pages) || 5, 6)
+  const fetches = []
+  const searchKw = [keyword, district].filter(Boolean).join(' ')
+  for (let p = 1; p <= pageCount; p++) fetches.push(fetchPOST('/SearchNoaServlet', { keyword: searchKw, pageNo: String(p), size: '50' }))
+  const htmlPages = await Promise.all(fetches)
+  const awards = []
+  for (const html of htmlPages) awards.push(...parseAwardRows(html))
+
+  const totalValue = awards.reduce((s, a) => s + a.contractValueCrore, 0)
+  const companyMap = {}
+  for (const a of awards) {
+    const k = a.winnerName.toLowerCase().trim()
+    if (!companyMap[k]) companyMap[k] = { name: a.winnerName, wins: 0, value: 0, districts: new Set() }
+    companyMap[k].wins++
+    companyMap[k].value += a.contractValueCrore
+    companyMap[k].districts.add(a.district)
+  }
+
+  const companies = Object.values(companyMap)
+    .map(c => ({
+      name: c.name, wins: c.wins, value: c.value * 10000000, valueCrore: c.value,
+      sharePercent: totalValue > 0 ? Math.round((c.value / totalValue) * 10000) / 100 : 0,
+      districts: c.districts.size,
+    }))
+    .sort((a, b) => b.valueCrore - a.valueCrore)
+
+  const hhi = companies.reduce((s, c) => s + Math.pow(c.sharePercent, 2), 0)
+  const top3Share = companies.slice(0, 3).reduce((s, c) => s + c.sharePercent, 0)
+  const top5Share = companies.slice(0, 5).reduce((s, c) => s + c.sharePercent, 0)
+
+  let concentration = 'Highly Competitive'
+  if (hhi > 2500) concentration = 'Highly Concentrated'
+  else if (hhi > 1500) concentration = 'Moderately Concentrated'
+  else if (hhi > 1000) concentration = 'Mildly Concentrated'
+
+  return {
+    keyword: keyword || '(all recent)', district: district || '(all)',
+    totalAwards: awards.length, totalValue: totalValue * 10000000, totalValueCrore: totalValue,
+    uniqueCompanies: companies.length,
+    hhi: Math.round(hhi), concentration, top3Share, top5Share,
+    companies: companies.slice(0, 30),
+  }
+}
+
+// === PROCUREMENT METHOD BREAKDOWN ===
+async function handleMethodBreakdown(query) {
+  const { keyword = '', pages = '5' } = query
+  const pageCount = Math.min(parseInt(pages) || 5, 6)
+
+  const [awardFetches, tenderFetches] = [[], []]
+  for (let p = 1; p <= pageCount; p++) {
+    awardFetches.push(fetchPOST('/SearchNoaServlet', { keyword, pageNo: String(p), size: '50' }))
+    tenderFetches.push(fetchPOST('/SearchTenderServlet', { keyword, pageNo: String(p), size: '50' }))
+  }
+  const [awardPages, tenderPages] = await Promise.all([Promise.all(awardFetches), Promise.all(tenderFetches)])
+
+  const awards = []
+  for (const html of awardPages) awards.push(...parseAwardRows(html))
+
+  const tenders = []
+  for (const html of tenderPages) {
+    const rowRe = /<tr\s+class='(bgColor-white|bgColor-Green)'>([\s\S]*?)<\/tr>/g
+    let m
+    while ((m = rowRe.exec(html)) !== null) {
+      const cells = []
+      const cellRe = /<td[^>]*>([\s\S]*?)<\/td>/g
+      let cm
+      while ((cm = cellRe.exec(m[2])) !== null) cells.push(cm[1])
+      if (cells.length < 8) continue
+      tenders.push({ method: strip(cells[4]), status: strip(cells[6]) })
+    }
+  }
+
+  const methodMap = {}
+  for (const a of awards) {
+    const method = a.ministry.split(',').pop()?.trim() || 'Unknown'
+    if (!methodMap[method]) methodMap[method] = { name: method, awards: 0, value: 0, winners: {}, districts: new Set() }
+    methodMap[method].awards++
+    methodMap[method].value += a.contractValueCrore * 10000000
+    methodMap[method].winners[a.winnerName.toLowerCase().trim()] = (methodMap[method].winners[a.winnerName.toLowerCase().trim()] || 0) + 1
+    methodMap[method].districts.add(a.district)
+  }
+
+  const tenderMethodMap = {}
+  for (const t of tenders) {
+    const m = t.method || 'Unknown'
+    if (!tenderMethodMap[m]) tenderMethodMap[m] = { name: m, count: 0, live: 0 }
+    tenderMethodMap[m].count++
+    if (t.status?.toLowerCase().includes('live')) tenderMethodMap[m].live++
+  }
+
+  const totalValue = awards.reduce((s, a) => s + a.contractValueCrore * 10000000, 0)
+  const methods = Object.values(methodMap).map(m => {
+    const topWinner = Object.entries(m.winners).sort((a, b) => b[1] - a[1])[0]
+    return {
+      name: m.name, awards: m.awards, value: m.value, valueCrore: m.value / 10000000,
+      sharePercent: totalValue > 0 ? Math.round((m.value / totalValue) * 10000) / 100 : 0,
+      uniqueWinners: Object.keys(m.winners).length,
+      avgValue: m.value / m.awards,
+      competitionRatio: Object.keys(m.winners).length / Math.max(m.awards, 1),
+      topWinner: topWinner?.[0] || '', topWinnerWins: topWinner?.[1] || 0,
+      districts: m.districts.size,
+    }
+  }).sort((a, b) => b.awards - a.awards)
+
+  const tenderMethods = Object.values(tenderMethodMap).sort((a, b) => b.count - a.count)
+
+  return {
+    keyword: keyword || '(all recent)',
+    awardsAnalyzed: awards.length, tendersAnalyzed: tenders.length,
+    totalValue, methods, tenderMethods,
+  }
+}
+
+// === UNIVERSAL SEARCH ===
+async function handleUniversalSearch(query) {
+  const { q } = query
+  if (!q) return { error: 'search query required (q=...)' }
+
+  const [tendersHtml, awardsHtml, ecmsHtml] = await Promise.all([
+    fetchPOST('/SearchTenderServlet', { keyword: q, pageNo: '1', size: '10' }),
+    fetchPOST('/SearchNoaServlet', { keyword: q, pageNo: '1', size: '10' }),
+    fetchPOST('/AdvSearcheCMSServlet', {
+      action: 'geteCMSList', keyword: q, contractAwardTo: '',
+      expCertNo: '', officeId: '', contractStartDtFrom: '', contractStartDtTo: '',
+      contractEndDtFrom: '', contractEndDtTo: '', departmentId: '', tenderId: '',
+      contractAmount: '', procurementMethod: '', procurementNature: '',
+      contAwrdSearchOpt: '', exCertSearchOpt: '', exCertificateNo: '', tendererId: '',
+      procType: '', pageNo: '1', size: '10',
+    }),
+  ])
+
+  const tenders = []
+  const tRowRe = /<tr\s+class='(bgColor-white|bgColor-Green)'>([\s\S]*?)<\/tr>/g
+  let tm
+  while ((tm = tRowRe.exec(tendersHtml)) !== null) {
+    const cells = []
+    const cellRe = /<td[^>]*>([\s\S]*?)<\/td>/g
+    let cm
+    while ((cm = cellRe.exec(tm[2])) !== null) cells.push(cm[1])
+    if (cells.length < 8) continue
+    tenders.push({
+      type: 'tender', tenderId: strip(cells[0]),
+      description: strip(cells[2]).substring(0, 150),
+      entity: strip(cells[3]), status: strip(cells[6]),
+      date: strip(cells[7]),
+    })
+  }
+
+  const awards = parseAwardRows(awardsHtml).map(a => ({
+    type: 'award', tenderId: a.tenderId,
+    description: a.description.substring(0, 150),
+    entity: a.procuringEntity, winner: a.winnerName,
+    value: a.contractValueCrore * 10000000, district: a.district,
+    date: a.awardDate,
+  }))
+
+  const contractors = []
+  const ecmsRe = /<tr[^>]*class='bgColor[^']*'[^>]*>([\s\S]*?)<\/tr>/gi
+  let em
+  while ((em = ecmsRe.exec(ecmsHtml)) !== null) {
+    const cells = []
+    const cellRe = /<td[^>]*>([\s\S]*?)<\/td>/gi
+    let cm
+    while ((cm = cellRe.exec(em[1])) !== null) cells.push(cm[1])
+    if (cells.length < 4) continue
+    const sl = parseInt(strip(cells[0]))
+    if (isNaN(sl)) continue
+    contractors.push({
+      type: 'contract', organization: strip(cells[1]).split(',').slice(0, 2).join(','),
+      description: strip(cells[3]).substring(0, 150),
+      amount: parseFloat(strip(cells[7])) || 0,
+    })
+  }
+
+  const pes = {}
+  for (const a of awards) {
+    if (a.entity && !pes[a.entity]) pes[a.entity] = { type: 'pe', name: a.entity, awards: 0, value: 0 }
+    if (a.entity) { pes[a.entity].awards++; pes[a.entity].value += a.value }
+  }
+
+  return {
+    query: q,
+    totalResults: tenders.length + awards.length + contractors.length + Object.keys(pes).length,
+    tenders: tenders.slice(0, 10),
+    awards: awards.slice(0, 10),
+    contractors: contractors.slice(0, 10),
+    procuringEntities: Object.values(pes).sort((a, b) => b.awards - a.awards).slice(0, 10),
+  }
+}
+
+// === COMPARE MODE ===
+async function handleCompare(query) {
+  const { entity1, entity2, type = 'district' } = query
+  if (!entity1 || !entity2) return { error: 'entity1 and entity2 required' }
+
+  async function getEntityData(entity) {
+    const fetches = []
+    for (let p = 1; p <= 3; p++) fetches.push(fetchPOST('/SearchNoaServlet', { keyword: entity, pageNo: String(p), size: '50' }))
+    const htmlPages = await Promise.all(fetches)
+    const awards = []
+    for (const html of htmlPages) awards.push(...parseAwardRows(html))
+
+    const filtered = type === 'district'
+      ? awards.filter(a => a.district.toLowerCase().includes(entity.toLowerCase()))
+      : type === 'pe'
+      ? awards.filter(a => a.procuringEntity.toLowerCase().includes(entity.toLowerCase()))
+      : awards
+
+    const totalValue = filtered.reduce((s, a) => s + a.contractValueCrore * 10000000, 0)
+    const winners = {}
+    for (const a of filtered) winners[a.winnerName.toLowerCase().trim()] = (winners[a.winnerName.toLowerCase().trim()] || 0) + 1
+    const topWinners = Object.entries(winners).sort((a, b) => b[1] - a[1]).slice(0, 5)
+      .map(([name, count]) => ({ name: filtered.find(a => a.winnerName.toLowerCase().trim() === name)?.winnerName || name, count }))
+
+    const methods = {}
+    for (const a of filtered) {
+      const m = a.ministry.split(',').pop()?.trim() || 'Unknown'
+      methods[m] = (methods[m] || 0) + 1
+    }
+
+    return {
+      name: entity, awards: filtered.length, totalValue, totalValueCrore: totalValue / 10000000,
+      avgValue: filtered.length > 0 ? totalValue / filtered.length : 0,
+      uniqueWinners: Object.keys(winners).length,
+      competitionIndex: Object.keys(winners).length / Math.max(filtered.length, 1),
+      topWinners, methods: Object.entries(methods).sort((a, b) => b[1] - a[1]).slice(0, 5),
+    }
+  }
+
+  const [data1, data2] = await Promise.all([getEntityData(entity1), getEntityData(entity2)])
+
+  return {
+    type, entity1: data1, entity2: data2,
+    comparison: {
+      moreAwards: data1.awards > data2.awards ? entity1 : entity2,
+      higherValue: data1.totalValue > data2.totalValue ? entity1 : entity2,
+      moreCompetitive: data1.competitionIndex > data2.competitionIndex ? entity1 : entity2,
+      higherAvgDeal: data1.avgValue > data2.avgValue ? entity1 : entity2,
+    },
+  }
+}
+
 // === DEBARMENT ===
 async function handleDebarment(query) {
   const status = query.status || 'Live'
@@ -982,6 +1281,11 @@ export default async function handler(req, res) {
       case 'seasonal': result = await handleSeasonal(query); break
       case 'growth': result = await handleGrowth(query); break
       case 'ministry-spend': result = await handleMinistrySpend(query); break
+      case 'bid-predict': result = await handleBidPredict(query); break
+      case 'market-share': result = await handleMarketShare(query); break
+      case 'method-breakdown': result = await handleMethodBreakdown(query); break
+      case 'universal-search': result = await handleUniversalSearch(query); break
+      case 'compare': result = await handleCompare(query); break
       default: return res.status(400).json({ error: 'Invalid action' })
     }
     if (result.error) return res.status(400).json(result)

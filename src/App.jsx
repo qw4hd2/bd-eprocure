@@ -23,6 +23,13 @@ import PEScoreboard from './components/PEScoreboard'
 import SeasonalIntel from './components/SeasonalIntel'
 import ContractorGrowth from './components/ContractorGrowth'
 import MinistrySpending from './components/MinistrySpending'
+import BidPredictor from './components/BidPredictor'
+import MarketShare from './components/MarketShare'
+import MethodBreakdown from './components/MethodBreakdown'
+import UniversalSearch from './components/UniversalSearch'
+import Watchlist from './components/Watchlist'
+import CompareMode from './components/CompareMode'
+import ReportGenerator from './components/ReportGenerator'
 import Sidebar from './components/Sidebar'
 
 export default function App() {
@@ -83,6 +90,20 @@ export default function App() {
         return <ContractorGrowth />
       case 'ministry':
         return <MinistrySpending />
+      case 'bid-predict':
+        return <BidPredictor />
+      case 'market-share':
+        return <MarketShare />
+      case 'methods':
+        return <MethodBreakdown />
+      case 'search':
+        return <UniversalSearch onNavigate={setPage} />
+      case 'watchlist':
+        return <Watchlist onNavigate={setPage} />
+      case 'vs':
+        return <CompareMode />
+      case 'report':
+        return <ReportGenerator />
       case 'detail':
         return <TenderDetail tender={selectedTender} onBack={() => setPage('tenders')} />
       default:
