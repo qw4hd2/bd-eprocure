@@ -4,7 +4,8 @@ import {
   Map, Trophy, ScrollText, DollarSign, Search, Calculator, Ban,
   Network, AlertTriangle, Clock, Swords, ShieldAlert, Building2,
   CalendarRange, LineChart, Landmark, Target, PieChart, Layers,
-  SearchCode, Star, GitCompare, Printer,
+  SearchCode, Star, GitCompare, Printer, Gauge, Share2, BarChart3,
+  Fingerprint, Link2,
   ChevronLeft, ChevronRight, Radio
 } from 'lucide-react'
 
@@ -34,6 +35,11 @@ const NAV = [
   { key: 'timeline', label: 'Tender Timeline', Icon: Clock, isNew: true },
   { key: 'watchlist', label: 'Watchlist', Icon: Star, isNew: true },
   { key: 'report', label: 'Report Generator', Icon: Printer, isNew: true },
+  { key: 'risk-score', label: 'Risk Score', Icon: Gauge, isNew: true },
+  { key: 'network', label: 'Network Graph', Icon: Share2, isNew: true },
+  { key: 'bid-gap', label: 'Bid Gap Analysis', Icon: BarChart3, isNew: true },
+  { key: 'dna', label: 'Contractor DNA', Icon: Fingerprint, isNew: true },
+  { key: 'pe-dependency', label: 'PE Dependency', Icon: Link2, isNew: true },
   { key: 'ecms', label: 'eExperience', Icon: ScrollText },
   { key: 'blacklist', label: 'Blacklist', Icon: Ban },
   { key: 'rate', label: 'Rate Suggester', Icon: DollarSign },

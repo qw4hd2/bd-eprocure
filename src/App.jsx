@@ -30,6 +30,11 @@ import UniversalSearch from './components/UniversalSearch'
 import Watchlist from './components/Watchlist'
 import CompareMode from './components/CompareMode'
 import ReportGenerator from './components/ReportGenerator'
+import RiskScore from './components/RiskScore'
+import NetworkGraph from './components/NetworkGraph'
+import BidGap from './components/BidGap'
+import ContractorDNA from './components/ContractorDNA'
+import PEDependency from './components/PEDependency'
 import Sidebar from './components/Sidebar'
 
 export default function App() {
@@ -104,6 +109,16 @@ export default function App() {
         return <CompareMode />
       case 'report':
         return <ReportGenerator />
+      case 'risk-score':
+        return <RiskScore />
+      case 'network':
+        return <NetworkGraph />
+      case 'bid-gap':
+        return <BidGap />
+      case 'dna':
+        return <ContractorDNA />
+      case 'pe-dependency':
+        return <PEDependency />
       case 'detail':
         return <TenderDetail tender={selectedTender} onBack={() => setPage('tenders')} />
       default:

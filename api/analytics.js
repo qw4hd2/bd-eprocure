@@ -1257,6 +1257,371 @@ async function handleDebarment(query) {
   return { debarredTenderers: rows, totalRecords: rows.length, status }
 }
 
+// === RISK SCORE ===
+async function handleRiskScore(query) {
+  const entity = query.contractor || query.pe
+  const entityType = query.contractor ? 'contractor' : 'pe'
+  if (!entity) return { error: 'contractor or pe name required' }
+  const pageCount = Math.min(parseInt(query.pages) || 3, 5)
+  const fetches = []
+  for (let p = 1; p <= pageCount; p++) fetches.push(fetchPOST('/SearchNoaServlet', { keyword: entity, pageNo: String(p), size: '50' }))
+  const htmlPages = await Promise.all(fetches)
+  const awards = []
+  for (const html of htmlPages) awards.push(...parseAwardRows(html))
+  if (awards.length === 0) return { entity, entityType, riskScore: 0, riskLevel: 'No Data', breakdown: {}, details: {}, topFlags: [] }
+
+  const winnerMap = {}, peMap = {}
+  for (const a of awards) {
+    winnerMap[a.winnerName] = (winnerMap[a.winnerName] || 0) + 1
+    peMap[a.procuringEntity] = (peMap[a.procuringEntity] || 0) + 1
+  }
+  const uniqueWinners = Object.keys(winnerMap).length
+  const topWinner = Object.entries(winnerMap).sort((a, b) => b[1] - a[1])[0]
+  const topWinnerShare = topWinner ? topWinner[1] / awards.length : 0
+
+  let monopoly = 0
+  if (topWinnerShare > 0.5) monopoly = 25
+  else if (topWinnerShare > 0.3) monopoly = 15
+  else monopoly = Math.round(topWinnerShare * 50)
+
+  let repeatWinner = 0
+  let maxConsecutive = 1, currentRun = 1
+  for (let i = 1; i < awards.length; i++) {
+    if (awards[i].winnerName === awards[i - 1].winnerName) { currentRun++; maxConsecutive = Math.max(maxConsecutive, currentRun) }
+    else currentRun = 1
+  }
+  if (maxConsecutive > 5) repeatWinner = 25
+  else if (maxConsecutive > 3) repeatWinner = 15
+  else repeatWinner = Math.min(25, maxConsecutive * 4)
+
+  const values = awards.map(a => a.contractValueCrore).filter(v => v > 0).sort((a, b) => a - b)
+  const medianValue = values.length > 0 ? values[Math.floor(values.length / 2)] : 0
+  const maxValue = values.length > 0 ? Math.max(...values) : 0
+  const maxRatio = medianValue > 0 ? maxValue / medianValue : 1
+  let valueAnomaly = 0
+  if (maxRatio > 3) valueAnomaly = 25
+  else if (maxRatio > 2) valueAnomaly = 15
+  else if (maxRatio > 1.5) valueAnomaly = 10
+  else valueAnomaly = Math.round(Math.min(10, (maxRatio - 1) * 20))
+
+  const diversityRatio = awards.length > 0 ? uniqueWinners / awards.length : 1
+  let competition = 0
+  if (diversityRatio < 0.2) competition = 25
+  else if (diversityRatio < 0.4) competition = 15
+  else competition = Math.round(Math.max(0, (1 - diversityRatio * 2) * 25))
+
+  const riskScore = monopoly + repeatWinner + valueAnomaly + competition
+  const riskLevel = riskScore <= 25 ? 'Low' : riskScore <= 50 ? 'Medium' : riskScore <= 75 ? 'High' : 'Critical'
+  const topFlags = []
+  if (monopoly >= 15) topFlags.push(`Top winner (${topWinner[0]}) holds ${(topWinnerShare * 100).toFixed(0)}% of awards`)
+  if (repeatWinner >= 15) topFlags.push(`${maxConsecutive} consecutive wins by same contractor detected`)
+  if (valueAnomaly >= 15) topFlags.push(`Highest award is ${maxRatio.toFixed(1)}x the median value`)
+  if (competition >= 15) topFlags.push(`Low competition: only ${uniqueWinners} unique winners in ${awards.length} awards`)
+
+  return {
+    entity, entityType, riskScore, riskLevel,
+    breakdown: { monopoly, repeatWinner, valueAnomaly, competition },
+    details: { totalAwards: awards.length, uniqueWinners, topWinnerShare: Math.round(topWinnerShare * 100), maxValueRatio: +maxRatio.toFixed(1), medianValue },
+    topFlags,
+  }
+}
+
+// === NETWORK GRAPH ===
+async function handleNetworkGraph(query) {
+  const { keyword } = query
+  if (!keyword) return { error: 'keyword required' }
+  const pageCount = Math.min(parseInt(query.pages) || 3, 5)
+  const fetches = []
+  for (let p = 1; p <= pageCount; p++) fetches.push(fetchPOST('/SearchNoaServlet', { keyword, pageNo: String(p), size: '50' }))
+  const htmlPages = await Promise.all(fetches)
+  const awards = []
+  for (const html of htmlPages) awards.push(...parseAwardRows(html))
+
+  const contractorVal = {}, peVal = {}, districtVal = {}
+  const edgeMap = {}, peDistEdge = {}
+  for (const a of awards) {
+    const c = a.winnerName, pe = a.procuringEntity, d = a.district, v = a.contractValueCrore * 10000000
+    contractorVal[c] = (contractorVal[c] || 0) + v
+    peVal[pe] = (peVal[pe] || 0) + v
+    districtVal[d] = (districtVal[d] || 0) + v
+    const ek = `${c}|||${pe}`
+    if (!edgeMap[ek]) edgeMap[ek] = { weight: 0, totalValue: 0 }
+    edgeMap[ek].weight++; edgeMap[ek].totalValue += v
+    const dk = `${pe}|||${d}`
+    if (!peDistEdge[dk]) peDistEdge[dk] = { weight: 0, totalValue: 0 }
+    peDistEdge[dk].weight++; peDistEdge[dk].totalValue += v
+  }
+
+  const topContractors = Object.entries(contractorVal).sort((a, b) => b[1] - a[1]).slice(0, 50)
+  const topPEs = Object.entries(peVal).sort((a, b) => b[1] - a[1]).slice(0, 30)
+  const topDistricts = Object.entries(districtVal).sort((a, b) => b[1] - a[1]).slice(0, 20)
+  const allowedC = new Set(topContractors.map(e => e[0]))
+  const allowedPE = new Set(topPEs.map(e => e[0]))
+  const allowedD = new Set(topDistricts.map(e => e[0]))
+
+  const nodes = [], degreeMap = {}
+  for (const [name, val] of topContractors) { nodes.push({ id: `c_${name}`, label: name, type: 'contractor', totalValue: val }); degreeMap[`c_${name}`] = 0 }
+  for (const [name, val] of topPEs) { nodes.push({ id: `pe_${name}`, label: name, type: 'pe', totalValue: val }); degreeMap[`pe_${name}`] = 0 }
+  for (const [name, val] of topDistricts) { nodes.push({ id: `d_${name}`, label: name, type: 'district', totalValue: val }); degreeMap[`d_${name}`] = 0 }
+
+  const edges = []
+  for (const [key, e] of Object.entries(edgeMap)) {
+    const [c, pe] = key.split('|||')
+    if (allowedC.has(c) && allowedPE.has(pe)) {
+      edges.push({ source: `c_${c}`, target: `pe_${pe}`, weight: e.weight, totalValue: e.totalValue })
+      degreeMap[`c_${c}`] = (degreeMap[`c_${c}`] || 0) + 1
+      degreeMap[`pe_${pe}`] = (degreeMap[`pe_${pe}`] || 0) + 1
+    }
+  }
+  for (const [key, e] of Object.entries(peDistEdge)) {
+    const [pe, d] = key.split('|||')
+    if (allowedPE.has(pe) && allowedD.has(d)) {
+      edges.push({ source: `pe_${pe}`, target: `d_${d}`, weight: e.weight, totalValue: e.totalValue })
+      degreeMap[`pe_${pe}`] = (degreeMap[`pe_${pe}`] || 0) + 1
+      degreeMap[`d_${d}`] = (degreeMap[`d_${d}`] || 0) + 1
+    }
+  }
+  for (const n of nodes) n.degree = degreeMap[n.id] || 0
+
+  const mostConnC = nodes.filter(n => n.type === 'contractor').sort((a, b) => b.degree - a.degree)[0]
+  const mostConnPE = nodes.filter(n => n.type === 'pe').sort((a, b) => b.degree - a.degree)[0]
+  return {
+    nodes, edges,
+    stats: { totalNodes: nodes.length, totalEdges: edges.length, mostConnectedContractor: mostConnC?.label || '', mostConnectedPE: mostConnPE?.label || '' },
+  }
+}
+
+// === BID GAP ===
+async function handleBidGap(query) {
+  const { keyword } = query
+  if (!keyword) return { error: 'keyword required' }
+  const pageCount = Math.min(parseInt(query.pages) || 3, 5)
+  const fetches = []
+  for (let p = 1; p <= pageCount; p++) fetches.push(fetchPOST('/SearchNoaServlet', { keyword, pageNo: String(p), size: '50' }))
+  const htmlPages = await Promise.all(fetches)
+  const awards = []
+  for (const html of htmlPages) awards.push(...parseAwardRows(html))
+
+  function calcStats(vals) {
+    if (vals.length === 0) return { avg: 0, min: 0, max: 0, stdDev: 0, median: 0 }
+    const avg = vals.reduce((s, v) => s + v, 0) / vals.length
+    const min = Math.min(...vals)
+    const max = Math.max(...vals)
+    const sorted = [...vals].sort((a, b) => a - b)
+    const median = sorted[Math.floor(sorted.length / 2)]
+    const variance = vals.reduce((s, v) => s + (v - avg) ** 2, 0) / vals.length
+    return { avg, min, max, stdDev: Math.sqrt(variance), median }
+  }
+
+  const byPE = {}, byDistrict = {}
+  for (const a of awards) {
+    const v = a.contractValueCrore * 10000000
+    if (!byPE[a.procuringEntity]) byPE[a.procuringEntity] = { values: [], awards: [] }
+    byPE[a.procuringEntity].values.push(v)
+    byPE[a.procuringEntity].awards.push(a)
+    if (!byDistrict[a.district]) byDistrict[a.district] = []
+    byDistrict[a.district].push(v)
+  }
+
+  const peAnalysis = [], biggestGaps = []
+  for (const [pe, data] of Object.entries(byPE)) {
+    const stats = calcStats(data.values)
+    const outliers = []
+    for (let i = 0; i < data.values.length; i++) {
+      if (stats.stdDev > 0 && data.values[i] > stats.avg + 2 * stats.stdDev) {
+        const ratio = +(data.values[i] / stats.avg).toFixed(2)
+        outliers.push({ description: data.awards[i].description, value: data.values[i], ratio })
+        biggestGaps.push({ pe, description: data.awards[i].description, value: data.values[i], ratio, winner: data.awards[i].winnerName })
+      }
+    }
+    peAnalysis.push({ pe, avgValue: Math.round(stats.avg), minValue: Math.round(stats.min), maxValue: Math.round(stats.max), stdDev: Math.round(stats.stdDev), awardCount: data.values.length, outliers })
+  }
+
+  const districtAnalysis = Object.entries(byDistrict).map(([district, vals]) => {
+    const stats = calcStats(vals)
+    return { district, avgValue: Math.round(stats.avg), awardCount: vals.length, stdDev: Math.round(stats.stdDev) }
+  }).sort((a, b) => b.awardCount - a.awardCount)
+
+  const allValues = awards.map(a => a.contractValueCrore * 10000000).filter(v => v > 0)
+  const overall = calcStats(allValues)
+
+  return {
+    keyword, totalAwards: awards.length,
+    peAnalysis: peAnalysis.sort((a, b) => b.awardCount - a.awardCount).slice(0, 20),
+    districtAnalysis: districtAnalysis.slice(0, 20),
+    biggestGaps: biggestGaps.sort((a, b) => b.ratio - a.ratio).slice(0, 10),
+    overallStats: { avgValue: Math.round(overall.avg), medianValue: Math.round(overall.median), stdDev: Math.round(overall.stdDev) },
+  }
+}
+
+// === CONTRACTOR DNA ===
+async function handleContractorDNA(query) {
+  const { contractor } = query
+  if (!contractor) return { error: 'contractor name required' }
+  const pageCount = Math.min(parseInt(query.pages) || 3, 5)
+
+  const awardFetches = []
+  for (let p = 1; p <= pageCount; p++) awardFetches.push(fetchPOST('/SearchNoaServlet', { keyword: contractor, pageNo: String(p), size: '50' }))
+  const ecmsFetch = fetchPOST('/AdvSearcheCMSServlet', {
+    action: 'geteCMSList', keyword: '', contractAwardTo: contractor,
+    expCertNo: '', officeId: '', contractStartDtFrom: '', contractStartDtTo: '',
+    contractEndDtFrom: '', contractEndDtTo: '', departmentId: '', tenderId: '',
+    contractAmount: '', procurementMethod: '', procurementNature: '',
+    contAwrdSearchOpt: '', exCertSearchOpt: '', exCertificateNo: '', tendererId: '',
+    procType: '', pageNo: '1', size: '50',
+  })
+
+  const [awardPages, ecmsHtml] = await Promise.all([Promise.all(awardFetches), ecmsFetch])
+  const allAwards = []
+  for (const html of awardPages) allAwards.push(...parseAwardRows(html))
+  const wins = allAwards.filter(a => a.winnerName.toLowerCase().includes(contractor.toLowerCase()))
+
+  const natureMap = {}
+  const ecmsRe = /<tr[^>]*class='bgColor[^']*'[^>]*>([\s\S]*?)<\/tr>/gi
+  let em
+  while ((em = ecmsRe.exec(ecmsHtml)) !== null) {
+    const cells = []
+    const cellRe = /<td[^>]*>([\s\S]*?)<\/td>/gi
+    let cm
+    while ((cm = cellRe.exec(em[1])) !== null) cells.push(cm[1])
+    if (cells.length < 8) continue
+    const sl = parseInt(strip(cells[0]))
+    if (isNaN(sl)) continue
+    const typeInfo = strip(cells[2]).split(',').map(s => s.trim())
+    const nature = typeInfo[0] || 'Unknown'
+    natureMap[nature] = (natureMap[nature] || 0) + 1
+  }
+
+  const districtMap = {}, peMap = {}, monthMap = {}, quarterMap = {}, yearMap = {}
+  let totalValue = 0
+  const sizeProfile = { small: 0, medium: 0, large: 0, mega: 0 }
+  for (const w of wins) {
+    districtMap[w.district] = (districtMap[w.district] || 0) + 1
+    peMap[w.procuringEntity] = (peMap[w.procuringEntity] || 0) + 1
+    totalValue += w.contractValueCrore * 10000000
+    const v = w.contractValueCrore
+    if (v < 1) sizeProfile.small++
+    else if (v < 10) sizeProfile.medium++
+    else if (v < 50) sizeProfile.large++
+    else sizeProfile.mega++
+    const date = parseDate(w.awardDate)
+    if (date) {
+      const mo = date.getMonth() + 1
+      monthMap[mo] = (monthMap[mo] || 0) + 1
+      quarterMap[`Q${Math.ceil(mo / 3)}`] = (quarterMap[`Q${Math.ceil(mo / 3)}`] || 0) + 1
+      const yr = date.getFullYear()
+      yearMap[yr] = (yearMap[yr] || 0) + 1
+    }
+  }
+
+  const topDistrict = Object.entries(districtMap).sort((a, b) => b[1] - a[1])[0]
+  const topPE = Object.entries(peMap).sort((a, b) => b[1] - a[1])[0]
+  const topMonth = Object.entries(monthMap).sort((a, b) => b[1] - a[1])[0]
+  const topQuarter = Object.entries(quarterMap).sort((a, b) => b[1] - a[1])[0]
+
+  const districts = Object.keys(districtMap).length
+  const geoConc = topDistrict ? Math.round((topDistrict[1] / wins.length) * 100) : 0
+
+  const sectorEntries = Object.entries(natureMap)
+  const sectorTotal = sectorEntries.reduce((s, e) => s + e[1], 0)
+  const specializationIndex = sectorTotal > 0 ? Math.round(sectorEntries.reduce((s, [, c]) => s + ((c / sectorTotal) * 100) ** 2, 0)) : 0
+  const topSector = sectorEntries.sort((a, b) => b[1] - a[1])[0]
+
+  const preferredSize = Object.entries(sizeProfile).sort((a, b) => b[1] - a[1])[0]?.[0] || 'medium'
+  const totalPEs = Object.keys(peMap).length
+  const loyaltyPercent = topPE ? Math.round((topPE[1] / wins.length) * 100) : 0
+
+  const years = Object.entries(yearMap).sort((a, b) => a[0] - b[0])
+  let trajectory = 'stable'
+  if (years.length >= 2) {
+    const recent = years.slice(-2).reduce((s, e) => s + e[1], 0) / 2
+    const older = years.slice(0, Math.max(1, years.length - 2)).reduce((s, e) => s + e[1], 0) / Math.max(1, years.length - 2)
+    if (recent > older * 1.3) trajectory = 'growing'
+    else if (recent < older * 0.7) trajectory = 'declining'
+  }
+  const activeSince = years.length > 0 ? years[0][0] : null
+
+  let fingerprint = 'Diversified'
+  if (geoConc > 60) fingerprint = 'Geographic Specialist'
+  else if (specializationIndex > 5000) fingerprint = 'Sector Specialist'
+  else if (loyaltyPercent > 50) fingerprint = 'PE Loyal'
+  else if (trajectory === 'growing') fingerprint = 'Growth Player'
+
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const monthlyDist = {}
+  for (let m = 1; m <= 12; m++) monthlyDist[monthNames[m - 1]] = monthMap[m] || 0
+
+  return {
+    contractor, totalWins: wins.length, totalValue, activeSince, fingerprint,
+    dna: {
+      geoSpread: { districts, topDistrict: topDistrict?.[0] || '', concentration: geoConc },
+      sectorFocus: { sectors: sectorEntries.slice(0, 10).map(([name, count]) => ({ name, count })), specializationIndex, topSector: topSector?.[0] || '' },
+      sizeProfile: { ...sizeProfile, preferredSize },
+      peLoyalty: { totalPEs, topPE: topPE?.[0] || '', loyaltyPercent },
+      timing: { peakMonth: topMonth ? monthNames[parseInt(topMonth[0]) - 1] : '', peakQuarter: topQuarter?.[0] || '', monthlyDistribution: monthlyDist },
+      trajectory,
+    },
+  }
+}
+
+// === PE DEPENDENCY ===
+async function handlePEDependency(query) {
+  const { keyword } = query
+  if (!keyword) return { error: 'keyword required' }
+  const pageCount = Math.min(parseInt(query.pages) || 3, 5)
+  const fetches = []
+  for (let p = 1; p <= pageCount; p++) fetches.push(fetchPOST('/SearchNoaServlet', { keyword, pageNo: String(p), size: '50' }))
+  const htmlPages = await Promise.all(fetches)
+  const awards = []
+  for (const html of htmlPages) awards.push(...parseAwardRows(html))
+
+  const byPE = {}
+  for (const a of awards) {
+    if (!byPE[a.procuringEntity]) byPE[a.procuringEntity] = []
+    byPE[a.procuringEntity].push(a)
+  }
+
+  const peList = []
+  let criticalPEs = 0, highDependency = 0
+  for (const [pe, peAwards] of Object.entries(byPE)) {
+    const contractorMap = {}
+    let totalValue = 0
+    for (const a of peAwards) {
+      contractorMap[a.winnerName] = (contractorMap[a.winnerName] || 0) + 1
+      totalValue += a.contractValueCrore * 10000000
+    }
+    const contractors = Object.entries(contractorMap).sort((a, b) => b[1] - a[1]).map(([name, wins]) => ({
+      name, wins, share: Math.round((wins / peAwards.length) * 100),
+    }))
+    const topContractor = contractors[0]
+    const topShare = topContractor ? topContractor.share : 0
+    const uniqueContractors = contractors.length
+    const hhi = Math.round(contractors.reduce((s, c) => s + (c.share) ** 2, 0))
+
+    let dependencyLevel = 'Low'
+    if (topShare > 50) { dependencyLevel = 'Critical'; criticalPEs++ }
+    else if (topShare > 35) { dependencyLevel = 'High'; highDependency++ }
+    else if (topShare > 20) dependencyLevel = 'Moderate'
+
+    const singleSourceRisk = uniqueContractors < 3
+
+    peList.push({
+      pe, totalAwards: peAwards.length, totalValue, uniqueContractors,
+      topContractor: topContractor?.name || '', topContractorShare: topShare,
+      hhi, dependencyLevel, singleSourceRisk,
+      contractors: contractors.slice(0, 10),
+    })
+  }
+
+  peList.sort((a, b) => b.topContractorShare - a.topContractorShare)
+  return {
+    keyword,
+    peList: peList.slice(0, 30),
+    summary: { criticalPEs, highDependency, totalAnalyzed: peList.length },
+    riskiestPEs: peList.slice(0, 5).map(p => ({ pe: p.pe, topContractor: p.topContractor, share: p.topContractorShare, level: p.dependencyLevel })),
+  }
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*')
   if (req.method === 'OPTIONS') return res.status(200).end()
@@ -1286,6 +1651,11 @@ export default async function handler(req, res) {
       case 'method-breakdown': result = await handleMethodBreakdown(query); break
       case 'universal-search': result = await handleUniversalSearch(query); break
       case 'compare': result = await handleCompare(query); break
+      case 'risk-score': result = await handleRiskScore(query); break
+      case 'network-graph': result = await handleNetworkGraph(query); break
+      case 'bid-gap': result = await handleBidGap(query); break
+      case 'contractor-dna': result = await handleContractorDNA(query); break
+      case 'pe-dependency': result = await handlePEDependency(query); break
       default: return res.status(400).json({ error: 'Invalid action' })
     }
     if (result.error) return res.status(400).json(result)

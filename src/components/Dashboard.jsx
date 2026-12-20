@@ -6,7 +6,8 @@ import {
   Search, Calculator, Lock, Ban, FileText, Award, ArrowRight,
   Network, AlertTriangle, Clock, Swords, ShieldAlert, Building2,
   CalendarRange, LineChart, Landmark, Target, PieChart, Layers,
-  SearchCode, Star, GitCompare, Printer
+  SearchCode, Star, GitCompare, Printer, Gauge, Share2, BarChart3,
+  Fingerprint, Link2
 } from 'lucide-react'
 
 export default function Dashboard({ onViewTender, onNavigate }) {
@@ -91,6 +92,13 @@ export default function Dashboard({ onViewTender, onNavigate }) {
         <FeatureCard icon={Network} color="emerald" title="Ownership Network" desc="Cross-reference beneficial owners for hidden connections" onClick={() => onNavigate('ownership')} />
       </div>
 
+      {/* Deep Intelligence */}
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <FeatureCard icon={Gauge} color="red" title="Risk Score" desc="Composite 0-100 corruption risk for any contractor or PE" onClick={() => onNavigate('risk-score')} />
+        <FeatureCard icon={Fingerprint} color="amber" title="Contractor DNA" desc="Behavioral fingerprint — geography, sector, size, loyalty" onClick={() => onNavigate('dna')} />
+        <FeatureCard icon={Share2} color="emerald" title="Network Graph" desc="Interactive relationship map of contractors, PEs & districts" onClick={() => onNavigate('network')} />
+      </div>
+
       {/* Tools Grid */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
         <ToolCard icon={SearchCode} label="Universal Search" color="blue" onClick={() => onNavigate('search')} />
@@ -115,6 +123,8 @@ export default function Dashboard({ onViewTender, onNavigate }) {
         <ToolCard icon={ScrollText} label="eExperience" color="slate" onClick={() => onNavigate('ecms')} />
         <ToolCard icon={Ban} label="Blacklist" color="red" onClick={() => onNavigate('blacklist')} />
         <ToolCard icon={DollarSign} label="Rate Suggester" color="slate" onClick={() => onNavigate('rate')} />
+        <ToolCard icon={BarChart3} label="Bid Gap" color="cyan" onClick={() => onNavigate('bid-gap')} />
+        <ToolCard icon={Link2} label="PE Dependency" color="purple" onClick={() => onNavigate('pe-dependency')} />
         <ToolCard icon={Calculator} label="SLT Calculator" color="slate" onClick={() => onNavigate('slt')} />
       </div>
 
