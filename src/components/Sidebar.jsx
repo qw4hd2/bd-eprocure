@@ -5,7 +5,7 @@ import {
   Network, AlertTriangle, Clock, Swords, ShieldAlert, Building2,
   CalendarRange, LineChart, Landmark, Target, PieChart, Layers,
   SearchCode, Star, GitCompare, Printer, Gauge, Share2, BarChart3,
-  Fingerprint, Link2,
+  Fingerprint, Link2, FolderSearch, UserCheck, Scan,
   ChevronLeft, ChevronRight, Radio
 } from 'lucide-react'
 
@@ -40,6 +40,9 @@ const NAV = [
   { key: 'bid-gap', label: 'Bid Gap Analysis', Icon: BarChart3, isNew: true },
   { key: 'dna', label: 'Contractor DNA', Icon: Fingerprint, isNew: true },
   { key: 'pe-dependency', label: 'PE Dependency', Icon: Link2, isNew: true },
+  { key: 'deep-awards', label: 'Deep Awards', Icon: Scan, isNew: true, isDeep: true },
+  { key: 'projects', label: 'Project Tracker', Icon: FolderSearch, isNew: true, isDeep: true },
+  { key: 'officers', label: 'Officer Tracker', Icon: UserCheck, isNew: true, isDeep: true },
   { key: 'ecms', label: 'eExperience', Icon: ScrollText },
   { key: 'blacklist', label: 'Blacklist', Icon: Ban },
   { key: 'rate', label: 'Rate Suggester', Icon: DollarSign },
@@ -63,7 +66,7 @@ export default function Sidebar({ currentPage, onNavigate, isOpen, onToggle }) {
       </div>
 
       <nav className="flex-1 py-2 px-1.5 space-y-0.5 overflow-y-auto scrollbar-thin">
-        {NAV.map(({ key, label, Icon, isNew }) => {
+        {NAV.map(({ key, label, Icon, isNew, isDeep }) => {
           const active = currentPage === key
           return (
             <button
@@ -80,7 +83,8 @@ export default function Sidebar({ currentPage, onNavigate, isOpen, onToggle }) {
             >
               <Icon size={17} strokeWidth={active ? 2 : 1.5} className="shrink-0" />
               {isOpen && <span className="truncate">{label}</span>}
-              {isOpen && isNew && <span className="ml-auto px-1.5 py-0.5 bg-brand-500/20 text-brand-400 rounded text-[9px] font-bold shrink-0">NEW</span>}
+              {isOpen && isDeep && <span className="ml-auto px-1.5 py-0.5 bg-red-500/20 text-red-400 rounded text-[9px] font-bold shrink-0">DEEP</span>}
+              {isOpen && isNew && !isDeep && <span className="ml-auto px-1.5 py-0.5 bg-brand-500/20 text-brand-400 rounded text-[9px] font-bold shrink-0">NEW</span>}
             </button>
           )
         })}

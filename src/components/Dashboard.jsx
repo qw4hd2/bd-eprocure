@@ -7,7 +7,7 @@ import {
   Network, AlertTriangle, Clock, Swords, ShieldAlert, Building2,
   CalendarRange, LineChart, Landmark, Target, PieChart, Layers,
   SearchCode, Star, GitCompare, Printer, Gauge, Share2, BarChart3,
-  Fingerprint, Link2
+  Fingerprint, Link2, FolderSearch, UserCheck, Scan
 } from 'lucide-react'
 
 export default function Dashboard({ onViewTender, onNavigate }) {
@@ -97,6 +97,20 @@ export default function Dashboard({ onViewTender, onNavigate }) {
         <FeatureCard icon={Gauge} color="red" title="Risk Score" desc="Composite 0-100 corruption risk for any contractor or PE" onClick={() => onNavigate('risk-score')} />
         <FeatureCard icon={Fingerprint} color="amber" title="Contractor DNA" desc="Behavioral fingerprint — geography, sector, size, loyalty" onClick={() => onNavigate('dna')} />
         <FeatureCard icon={Share2} color="emerald" title="Network Graph" desc="Interactive relationship map of contractors, PEs & districts" onClick={() => onNavigate('network')} />
+      </div>
+
+      {/* Authenticated Deep Data */}
+      <div>
+        <div className="flex items-center gap-2 mb-3">
+          <Lock size={14} className="text-red-400" />
+          <h2 className="text-sm font-semibold text-red-400">Authenticated Deep Data</h2>
+          <span className="text-[10px] text-slate-500">— Hidden fields only visible to logged-in users</span>
+        </div>
+        <div className="grid md:grid-cols-3 gap-3">
+          <FeatureCard icon={Scan} color="red" title="Deep Awards" desc="Full 25-field award data: officer names, project codes, signing dates" onClick={() => onNavigate('deep-awards')} />
+          <FeatureCard icon={FolderSearch} color="amber" title="Project Tracker" desc="Track government projects — budget, contractors, completion dates" onClick={() => onNavigate('projects')} />
+          <FeatureCard icon={UserCheck} color="red" title="Officer Tracker" desc="Which officers award to which contractors — favoritism detection" onClick={() => onNavigate('officers')} />
+        </div>
       </div>
 
       {/* Tools Grid */}

@@ -35,6 +35,9 @@ import NetworkGraph from './components/NetworkGraph'
 import BidGap from './components/BidGap'
 import ContractorDNA from './components/ContractorDNA'
 import PEDependency from './components/PEDependency'
+import ProjectTracker from './components/ProjectTracker'
+import OfficerTracker from './components/OfficerTracker'
+import DeepAwards from './components/DeepAwards'
 import Sidebar from './components/Sidebar'
 
 export default function App() {
@@ -119,6 +122,12 @@ export default function App() {
         return <ContractorDNA />
       case 'pe-dependency':
         return <PEDependency />
+      case 'projects':
+        return <ProjectTracker />
+      case 'officers':
+        return <OfficerTracker />
+      case 'deep-awards':
+        return <DeepAwards />
       case 'detail':
         return <TenderDetail tender={selectedTender} onBack={() => setPage('tenders')} />
       default:
