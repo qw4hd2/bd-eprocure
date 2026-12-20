@@ -44,7 +44,7 @@ const NAV = [
   { key: 'projects', label: 'Project Tracker', Icon: FolderSearch, isNew: true, isDeep: true },
   { key: 'officers', label: 'Officer Tracker', Icon: UserCheck, isNew: true, isDeep: true },
   { key: 'ecms', label: 'eExperience', Icon: ScrollText },
-  { key: 'blacklist', label: 'Blacklist', Icon: Ban },
+  { key: 'blacklist', label: 'Blacklist', Icon: Ban, isNew: true, isDeep: true },
   { key: 'rate', label: 'Rate Suggester', Icon: DollarSign },
   { key: 'intel', label: 'Contractor Intel', Icon: Search },
   { key: 'slt', label: 'SLT Calculator', Icon: Calculator },
