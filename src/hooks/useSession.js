@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 
 const API_BASE = '/api'
 const STORAGE_KEY = 'egp-session'
@@ -7,6 +7,24 @@ export function useSession() {
   const [session, setSession] = useState(() => localStorage.getItem(STORAGE_KEY) || '')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+
+  useEffect(() => {
+    if (session) return
+    let cancelled = false
+    setLoading(true)
+    fetch(`${API_BASE}/auto-session`)
+      .then(r => r.json())
+      .then(data => {
+        if (cancelled) return
+        if (data.session) {
+          localStorage.setItem(STORAGE_KEY, data.session)
+          setSession(data.session)
+        }
+      })
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [])
 
   const login = useCallback(async (username, password) => {
     setLoading(true)
