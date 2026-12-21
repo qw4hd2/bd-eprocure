@@ -5,9 +5,11 @@ const NAV = [
   { key: 'tenders', label: 'Live Tenders', icon: '📋' },
   { key: 'awards', label: 'Contract Awards', icon: '🏆' },
   { key: 'slt', label: 'SLT Calculator', icon: '🧮' },
+  { key: 'rate', label: 'Rate Suggester', icon: '💡' },
+  { key: 'predict', label: 'Winner Predictor', icon: '🔮' },
 ]
 
-export default function Sidebar({ currentPage, onNavigate, isOpen, onToggle }) {
+export default function Sidebar({ currentPage, onNavigate, isOpen, onToggle, isLoggedIn }) {
   return (
     <aside className={`fixed top-0 left-0 h-screen glass z-50 flex flex-col transition-all duration-300 ${isOpen ? 'w-64' : 'w-16'}`}>
       <div className="p-4 flex items-center gap-3 border-b border-slate-700/50">
@@ -45,7 +47,14 @@ export default function Sidebar({ currentPage, onNavigate, isOpen, onToggle }) {
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
             Live from eprocure.gov.bd
           </div>
-          <div>Data refreshes every request</div>
+          {isLoggedIn ? (
+            <div className="flex items-center gap-1.5 text-emerald-400">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              Authenticated — full data
+            </div>
+          ) : (
+            <div className="text-amber-500/60">Public data only</div>
+          )}
         </div>
       )}
     </aside>

@@ -1,8 +1,10 @@
 import React from 'react'
 import { useTenderDetail } from '../hooks/useEGP'
 import { formatBDT, calculateSLT } from '../utils/slt'
+import BudgetEstimator from './BudgetEstimator'
+import CompetitorBids from './CompetitorBids'
 
-export default function TenderDetail({ tender, onBack }) {
+export default function TenderDetail({ tender, onBack, session }) {
   if (!tender) return null
 
   const { detail, loading, error } = useTenderDetail(tender.tenderId, tender.pkgLotId)
@@ -87,14 +89,8 @@ export default function TenderDetail({ tender, onBack }) {
         </div>
       )}
 
-      {/* Estimated Cost */}
-      {hasEstimatedCost && (
-        <div className="glass rounded-xl p-6 border-brand-500/30">
-          <h2 className="font-semibold text-white mb-2">Official Estimated Cost</h2>
-          <p className="text-3xl font-bold text-brand-500">{formatBDT(parseFloat(merged.estimatedCost))}</p>
-          <p className="text-xs text-slate-400 mt-1">Requires authenticated access to e-GP</p>
-        </div>
-      )}
+      {/* Budget Intelligence (Feature 1) */}
+      <BudgetEstimator detail={merged} />
 
       {/* SLT Analysis */}
       {sltResult && (
@@ -115,65 +111,8 @@ export default function TenderDetail({ tender, onBack }) {
         </div>
       )}
 
-      {/* Bidders */}
-      {hasBidders && (
-        <div className="glass rounded-xl p-6">
-          <h2 className="font-semibold text-white mb-4">Bidders ({merged.bidders.length})</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-700/50 text-left">
-                  <th className="px-4 py-2 text-xs text-slate-400">#</th>
-                  <th className="px-4 py-2 text-xs text-slate-400">Bidder Name</th>
-                  <th className="px-4 py-2 text-xs text-slate-400 text-right">Quoted Price</th>
-                  <th className="px-4 py-2 text-xs text-slate-400">Responsive</th>
-                </tr>
-              </thead>
-              <tbody>
-                {merged.bidders.map((b, i) => (
-                  <tr key={i} className="border-b border-slate-700/30">
-                    <td className="px-4 py-2 text-xs text-slate-500">{i + 1}</td>
-                    <td className="px-4 py-2">{b.name}</td>
-                    <td className="px-4 py-2 text-right font-mono">{formatBDT(parseFloat(b.quotedPrice))}</td>
-                    <td className="px-4 py-2 text-xs">
-                      {b.responsive === 'Yes' || b.responsive === true
-                        ? <span className="text-emerald-400">Yes</span>
-                        : <span className="text-red-400">No</span>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* Doc Purchasers */}
-      {hasPurchasers && (
-        <div className="glass rounded-xl p-6">
-          <h2 className="font-semibold text-white mb-4">Document Purchasers ({merged.docPurchasers.length})</h2>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-700/50 text-left">
-                  <th className="px-4 py-2 text-xs text-slate-400">#</th>
-                  <th className="px-4 py-2 text-xs text-slate-400">Company Name</th>
-                  <th className="px-4 py-2 text-xs text-slate-400">Purchase Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                {merged.docPurchasers.map((p, i) => (
-                  <tr key={i} className="border-b border-slate-700/30">
-                    <td className="px-4 py-2 text-xs text-slate-500">{p.sl}</td>
-                    <td className="px-4 py-2">{p.name}</td>
-                    <td className="px-4 py-2 text-xs text-slate-400">{p.purchaseDate}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      {/* Competitor Bids + Doc Purchasers + Similar Awards (Feature 2) */}
+      <CompetitorBids tender={merged} session={session} />
     </div>
   )
 }

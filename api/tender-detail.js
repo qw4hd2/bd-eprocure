@@ -1,4 +1,4 @@
-import https from 'https';
+const https = require('https');
 
 const EGP_IP = '131.186.50.80';
 const EGP_HOST = 'www.eprocure.gov.bd';
@@ -70,7 +70,7 @@ function parseKeyValue(html) {
   return data;
 }
 
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
   if (req.method === 'OPTIONS') return res.status(200).end();
@@ -101,6 +101,17 @@ export default async function handler(req, res) {
     result.description = td['Brief Description of Goods and Related Service'] || td['Brief Description of Works and Related Service'] || '';
     result.status = td['Tender/Proposal Status'] || '';
     result.estimatedCost = td['Official Estimated Cost'] || td['Estimated Cost'] || '';
+    result.securityAmount = td['Tender/Proposal Security'] || td['Tender Security'] || td['Security Amount'] || '';
+    result.evaluationType = td['Evaluation Type'] || '';
+
+    if (!result.estimatedCost && result.securityAmount) {
+      const sec = parseFloat(result.securityAmount.replace(/[^0-9.]/g, ''));
+      if (sec > 0) {
+        result.estimatedBudgetLow = Math.round(sec / 0.03);
+        result.estimatedBudgetHigh = Math.round(sec / 0.02);
+        result.budgetMethod = 'back-calculated from security amount';
+      }
+    }
 
     // Fetch award detail if pkgLotId provided
     if (pkgLotId) {

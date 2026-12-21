@@ -1,4 +1,13 @@
 {
   "buildCommand": "npx vite build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/api/tenders", "destination": "/api/tenders" },
+    { "source": "/api/awards", "destination": "/api/awards" },
+    { "source": "/api/tender-detail", "destination": "/api/tender-detail" },
+    { "source": "/api/intelligence", "destination": "/api/intelligence" },
+    { "source": "/api/bid-eval", "destination": "/api/bid-eval" },
+    { "source": "/api/login", "destination": "/api/login" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }
