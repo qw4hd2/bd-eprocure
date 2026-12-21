@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 export default function UniversalSearch({ onNavigate }) {
   const [query, setQuery] = useState('')
@@ -33,12 +34,14 @@ export default function UniversalSearch({ onNavigate }) {
         <p className="text-slate-400 text-sm mt-0.5">Search across tenders, awards, contractors, and procuring entities</p>
       </div>
 
-      <form onSubmit={e => { e.preventDefault(); search() }} className="flex gap-3">
-        <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search anything — company, sector, district, tender ID..." className="flex-1 text-lg" autoFocus />
-        <button type="submit" disabled={loading || !query.trim()} className="px-6 py-2 bg-brand-500 text-white rounded-lg hover:bg-brand-600 disabled:opacity-50">
-          {loading ? 'Searching...' : 'Search'}
-        </button>
-      </form>
+      <PageSearch
+        keyword={query}
+        onKeywordChange={setQuery}
+        onSearch={search}
+        placeholder="Search anything — company, sector, district, tender ID..."
+        resultCount={data?.totalResults}
+        loading={loading}
+      />
 
       {data?.error && <div className="p-4 glass rounded-xl text-red-400 text-sm">Error: {data.error}</div>}
 

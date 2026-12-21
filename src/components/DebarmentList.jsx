@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react'
 import { Lock } from 'lucide-react'
+import PageSearch from './PageSearch'
 
 export default function DebarmentList() {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [keyword, setKeyword] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
 
   function load() {
     setLoading(true)
@@ -16,6 +18,10 @@ export default function DebarmentList() {
       .catch(() => {})
       .finally(() => setLoading(false))
   }
+
+  const displayedList = data?.debarredTenderers
+    ? (statusFilter ? data.debarredTenderers.filter(d => d.status === statusFilter) : data.debarredTenderers)
+    : []
 
   useEffect(() => { load() }, [])
 
@@ -29,19 +35,23 @@ export default function DebarmentList() {
         <p className="text-slate-400 text-sm mt-1">Contractors banned from e-GP procurement — authenticated data with active/expired status</p>
       </div>
 
-      <div className="glass rounded-xl p-5 flex flex-wrap gap-3 items-end">
-        <div className="flex-1 min-w-[200px]">
-          <label className="text-xs text-slate-400 block mb-1">Search company</label>
-          <input type="text" value={keyword} onChange={e => setKeyword(e.target.value)}
-            placeholder="Company name..."
-            className="w-full bg-slate-800 text-white border border-slate-600 rounded-lg px-3 py-2 text-sm"
-            onKeyDown={e => e.key === 'Enter' && load()} />
-        </div>
-        <button onClick={load} disabled={loading}
-          className="px-6 py-2 bg-brand-500 text-white rounded-lg text-sm font-medium hover:bg-brand-600 disabled:opacity-50">
-          {loading ? 'Scanning...' : 'Search'}
-        </button>
-      </div>
+      <PageSearch
+        keyword={keyword}
+        onKeywordChange={setKeyword}
+        onSearch={load}
+        placeholder="Search blacklisted company name..."
+        filters={[]}
+        filterValues={{}}
+        resultCount={data ? displayedList.length : undefined}
+        loading={loading}
+      >
+        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
+          className="bg-slate-800/80 text-white border border-slate-600/50 rounded-lg px-3 py-2 text-xs min-w-[120px]">
+          <option value="">All Status</option>
+          <option value="Active">Active Bans</option>
+          <option value="Expired">Expired</option>
+        </select>
+      </PageSearch>
 
       {data && !loading && (
         <>
@@ -62,7 +72,7 @@ export default function DebarmentList() {
 
           <div className="glass rounded-xl p-5">
             <h2 className="font-semibold text-white mb-4">Blacklisted Contractors</h2>
-            {data.debarredTenderers?.length > 0 ? (
+            {displayedList.length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
@@ -77,7 +87,7 @@ export default function DebarmentList() {
                     </tr>
                   </thead>
                   <tbody>
-                    {data.debarredTenderers.map((d, i) => (
+                    {displayedList.map((d, i) => (
                       <tr key={i} className="border-b border-slate-700/30 hover:bg-slate-800/30">
                         <td className="px-3 py-2 text-xs text-slate-500">{d.sl}</td>
                         <td className="px-3 py-2">

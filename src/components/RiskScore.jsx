@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 export default function RiskScore() {
   const [entity, setEntity] = useState('')
@@ -35,16 +36,15 @@ export default function RiskScore() {
         <p className="text-slate-400 text-sm mt-0.5">Composite 0–100 risk assessment combining monopoly, repeat-winner, value anomaly & competition signals</p>
       </div>
 
-      <div className="flex gap-3">
-        <select value={type} onChange={e => setType(e.target.value)} className="bg-slate-800 text-white border border-slate-600 rounded-lg px-3 py-2 text-sm">
+      <PageSearch keyword={entity} onKeywordChange={setEntity} onSearch={analyze}
+        placeholder={type === 'contractor' ? 'Enter contractor name...' : 'Enter PE name...'}
+        loading={loading} filters={[]}>
+        <select value={type} onChange={e => setType(e.target.value)}
+          className="bg-slate-800/80 text-white border border-slate-600/50 rounded-lg px-3 py-2 text-xs">
           <option value="contractor">Contractor</option>
           <option value="pe">Procuring Entity</option>
         </select>
-        <input value={entity} onChange={e => setEntity(e.target.value)} placeholder={type === 'contractor' ? 'Enter contractor name...' : 'Enter PE name...'} className="flex-1" onKeyDown={e => e.key === 'Enter' && analyze()} />
-        <button onClick={analyze} disabled={loading || !entity.trim()} className="px-5 py-2 bg-brand-500 text-white rounded-lg text-sm hover:bg-brand-600 disabled:opacity-50">
-          {loading ? 'Analyzing...' : 'Analyze Risk'}
-        </button>
-      </div>
+      </PageSearch>
 
       {data?.error && <div className="p-4 glass rounded-xl text-red-400 text-sm">Error: {data.error}</div>}
 

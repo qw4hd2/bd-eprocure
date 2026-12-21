@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 const depBadge = {
   Critical: 'bg-red-500/15 text-red-400 border-red-500/30',
@@ -13,6 +14,7 @@ export default function PEDependency() {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [expanded, setExpanded] = useState({})
+  const [depFilter, setDepFilter] = useState('')
 
   async function scan() {
     if (!keyword.trim()) return
@@ -35,12 +37,23 @@ export default function PEDependency() {
         <p className="text-slate-400 text-sm mt-0.5">Which PEs are dangerously dependent on single contractors?</p>
       </div>
 
-      <div className="flex gap-3">
-        <input value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="Sector keyword (road, building, water...)" className="flex-1" onKeyDown={e => e.key === 'Enter' && scan()} />
-        <button onClick={scan} disabled={loading || !keyword.trim()} className="px-5 py-2 bg-brand-500 text-white rounded-lg text-sm hover:bg-brand-600 disabled:opacity-50">
-          {loading ? 'Scanning...' : 'Scan Dependencies'}
-        </button>
-      </div>
+      <PageSearch
+        keyword={keyword}
+        onKeywordChange={setKeyword}
+        onSearch={scan}
+        placeholder="Sector keyword (road, building, water...)"
+        loading={loading}
+        resultCount={data?.peList?.length}
+      >
+        <select value={depFilter} onChange={e => setDepFilter(e.target.value)}
+          className="bg-slate-800/80 text-white border border-slate-600/50 rounded-lg px-3 py-2 text-xs min-w-[140px]">
+          <option value="">All Levels</option>
+          <option value="Critical">Critical</option>
+          <option value="High">High</option>
+          <option value="Moderate">Moderate</option>
+          <option value="Low">Low</option>
+        </select>
+      </PageSearch>
 
       {data?.error && <div className="p-4 glass rounded-xl text-red-400 text-sm">Error: {data.error}</div>}
 
@@ -80,7 +93,7 @@ export default function PEDependency() {
             <div className="glass rounded-xl p-5">
               <h2 className="text-sm font-semibold text-white mb-3">Full PE Analysis</h2>
               <div className="space-y-1">
-                {data.peList.map((pe, i) => (
+                {data.peList.filter(pe => !depFilter || pe.dependencyLevel === depFilter).map((pe, i) => (
                   <div key={i}>
                     <div className="flex items-center gap-3 p-2.5 rounded-lg hover:bg-slate-800/40 cursor-pointer transition-colors" onClick={() => toggle(i)}>
                       <span className="text-slate-500 text-xs w-4">{expanded[i] ? '▼' : '▶'}</span>

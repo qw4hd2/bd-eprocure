@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 export default function BidPredictor() {
   const [keyword, setKeyword] = useState('')
@@ -24,13 +25,17 @@ export default function BidPredictor() {
         <p className="text-slate-400 text-sm mt-0.5">Statistical winning bid estimate based on historical awards</p>
       </div>
 
-      <div className="flex gap-3">
-        <input value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="Sector/item (road, building, IT)..." className="flex-1" onKeyDown={e => e.key === 'Enter' && predict()} />
-        <input value={district} onChange={e => setDistrict(e.target.value)} placeholder="District (optional)..." className="w-48" />
-        <button onClick={predict} disabled={loading || !keyword.trim()} className="px-5 py-2 bg-emerald-500 text-white rounded-lg text-sm hover:bg-emerald-600 disabled:opacity-50">
-          {loading ? 'Predicting...' : 'Predict Price'}
-        </button>
-      </div>
+      <PageSearch
+        keyword={keyword}
+        onKeywordChange={setKeyword}
+        onSearch={predict}
+        placeholder="Sector/item (road, building, IT)..."
+        filters={['district']}
+        filterValues={{ district }}
+        onFilterChange={(k, v) => setDistrict(v)}
+        loading={loading}
+        resultCount={data?.sampleSize}
+      />
 
       {data?.error && <div className="p-4 glass rounded-xl text-red-400 text-sm">{data.error}</div>}
 

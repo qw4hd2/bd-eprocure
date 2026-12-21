@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 export default function ProcurementPlans() {
   const [year, setYear] = useState('2025-2026')
@@ -14,6 +15,7 @@ export default function ProcurementPlans() {
   const [pkgTotalPages, setPkgTotalPages] = useState(1)
   const [detail, setDetail] = useState(null)
   const [detailLoading, setDetailLoading] = useState(false)
+  const [planKeyword, setPlanKeyword] = useState('')
 
   useEffect(() => {
     setLoading(true)
@@ -207,23 +209,28 @@ export default function ProcurementPlans() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-start gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Procurement Plans</h1>
-          <p className="text-slate-400 text-sm mt-1">Annual Procurement Plans with official estimated budgets</p>
-        </div>
-        <select
-          value={year}
-          onChange={e => { setYear(e.target.value); setPage(1) }}
-          className="bg-slate-800 text-white border border-slate-600 rounded-lg px-3 py-2 text-sm"
-        >
+      <div>
+        <h1 className="text-2xl font-bold text-white">Procurement Plans</h1>
+        <p className="text-slate-400 text-sm mt-1">Annual Procurement Plans with official estimated budgets</p>
+      </div>
+
+      <PageSearch
+        keyword={planKeyword}
+        onKeywordChange={setPlanKeyword}
+        onSearch={() => {}}
+        placeholder="Filter projects by name, ministry, organization..."
+        filters={[]}
+        loading={loading}
+      >
+        <select value={year} onChange={e => { setYear(e.target.value); setPage(1) }}
+          className="bg-slate-800/80 text-white border border-slate-600/50 rounded-lg px-3 py-2 text-xs min-w-[130px]">
           <option value="2025-2026">2025-2026</option>
           <option value="2024-2025">2024-2025</option>
           <option value="2023-2024">2023-2024</option>
           <option value="2022-2023">2022-2023</option>
           <option value="2021-2022">2021-2022</option>
         </select>
-      </div>
+      </PageSearch>
 
       <div className="glass rounded-xl p-6 border border-amber-500/20 bg-gradient-to-br from-amber-500/5 to-transparent">
         <div className="flex items-start gap-3">
@@ -248,7 +255,11 @@ export default function ProcurementPlans() {
         </div>
 
         <div className="space-y-2">
-          {projects.map((proj, i) => (
+          {projects.filter(proj => {
+            if (!planKeyword) return true
+            const q = planKeyword.toLowerCase()
+            return (proj.projectName || '').toLowerCase().includes(q) || (proj.ministry || '').toLowerCase().includes(q) || (proj.organization || '').toLowerCase().includes(q)
+          }).map((proj, i) => (
             <div
               key={i}
               className="flex items-start justify-between gap-4 p-3 rounded-lg glass-light cursor-pointer hover:border-brand-500/30 transition-colors"

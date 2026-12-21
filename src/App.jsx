@@ -50,7 +50,12 @@ export default function App() {
   const [page, setPage] = useState('dashboard')
   const [selectedTender, setSelectedTender] = useState(null)
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [globalKeyword, setGlobalKeyword] = useState('')
   const { session, login, logout, setSessionId, loading: authLoading, error: authError, isLoggedIn } = useSession()
+
+  function handleGlobalSearch(query, targetPage) {
+    setGlobalKeyword(query)
+  }
 
   function viewTenderDetail(tender) {
     setSelectedTender(tender)
@@ -157,6 +162,7 @@ export default function App() {
         onNavigate={setPage}
         isOpen={sidebarOpen}
         onToggle={() => setSidebarOpen(!sidebarOpen)}
+        onGlobalSearch={handleGlobalSearch}
       />
       <main className={`flex-1 transition-all duration-300 ${sidebarOpen ? 'ml-60' : 'ml-[60px]'}`}>
         <div className="p-6 max-w-[1400px] mx-auto">

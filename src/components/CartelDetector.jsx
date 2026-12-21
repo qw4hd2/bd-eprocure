@@ -1,10 +1,12 @@
 import React, { useState } from 'react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 export default function CartelDetector() {
   const [keyword, setKeyword] = useState('')
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [riskFilter, setRiskFilter] = useState('')
 
   async function scan() {
     setLoading(true)
@@ -31,12 +33,21 @@ export default function CartelDetector() {
         <p className="text-slate-400 text-sm mt-0.5">Find suspicious bidding rings — companies that always appear together or take turns winning</p>
       </div>
 
-      <div className="flex gap-3">
-        <input value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="Filter by keyword (optional)..." className="flex-1" onKeyDown={e => e.key === 'Enter' && scan()} />
-        <button onClick={scan} disabled={loading} className="px-5 py-2 bg-red-500 text-white rounded-lg text-sm hover:bg-red-600 disabled:opacity-50">
-          {loading ? 'Scanning...' : 'Detect Cartels'}
-        </button>
-      </div>
+      <PageSearch
+        keyword={keyword}
+        onKeywordChange={setKeyword}
+        onSearch={scan}
+        placeholder="Filter by keyword (optional)..."
+        loading={loading}
+        resultCount={data?.suspiciousRings}
+      >
+        <select value={riskFilter} onChange={e => setRiskFilter(e.target.value)}
+          className="bg-slate-800/80 text-white border border-slate-600/50 rounded-lg px-3 py-2 text-xs min-w-[120px]">
+          <option value="">All Risk Levels</option>
+          <option value="high">High Risk</option>
+          <option value="medium">Medium Risk</option>
+        </select>
+      </PageSearch>
 
       {data?.error && <div className="p-4 glass rounded-xl text-red-400 text-sm">Error: {data.error}</div>}
 
@@ -66,7 +77,7 @@ export default function CartelDetector() {
           {data.rings?.length > 0 && (
             <div className="space-y-3">
               <h2 className="text-sm font-semibold text-white">Bidding Rings</h2>
-              {data.rings.map((ring, i) => (
+              {data.rings.filter(r => !riskFilter || r.risk === riskFilter).map((ring, i) => (
                 <div key={i} className={`glass rounded-xl p-4 border ${ring.risk === 'high' ? 'border-red-500/40' : 'border-amber-500/30'}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1">

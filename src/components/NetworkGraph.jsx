@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 const NODE_COLORS = { contractor: '#22d3ee', pe: '#a78bfa', district: '#34d399' }
 const W = 800, H = 500
@@ -104,18 +105,8 @@ export default function NetworkGraph() {
         <p className="text-slate-400 text-sm mt-0.5">Contractor — PE — District relationship map</p>
       </div>
 
-      <div className="flex gap-3">
-        <input
-          value={keyword}
-          onChange={e => setKeyword(e.target.value)}
-          placeholder="Enter sector keyword (road, building, bridge...)"
-          className="flex-1"
-          onKeyDown={e => e.key === 'Enter' && load()}
-        />
-        <button onClick={load} disabled={loading || !keyword.trim()} className="px-5 py-2 bg-brand-500 text-white rounded-lg text-sm hover:bg-brand-600 disabled:opacity-50">
-          {loading ? 'Mapping...' : 'Map Network'}
-        </button>
-      </div>
+      <PageSearch keyword={keyword} onKeywordChange={setKeyword} onSearch={load}
+        placeholder="Enter sector keyword (road, building, bridge...)" loading={loading} />
 
       {data?.error && <div className="p-4 glass rounded-xl text-red-400 text-sm">Error: {data.error}</div>}
 

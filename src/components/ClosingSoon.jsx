@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import PageSearch from './PageSearch'
 
 export default function ClosingSoon({ onViewTender }) {
   const [tenders, setTenders] = useState([])
@@ -6,6 +7,8 @@ export default function ClosingSoon({ onViewTender }) {
   const [range, setRange] = useState('7')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
+  const [searchKw, setSearchKw] = useState('')
+  const [filters, setFilters] = useState({ method: '', nature: '' })
 
   useEffect(() => { load() }, [range, page])
 
@@ -17,12 +20,20 @@ export default function ClosingSoon({ onViewTender }) {
     const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
     const fmt = d => `${String(d.getDate()).padStart(2,'0')}-${months[d.getMonth()]}-${d.getFullYear()}`
 
-    fetch(`/api/adv-tenders?closeFrom=${fmt(now)}&closeTo=${fmt(end)}&page=${page}&size=20`)
+    const params = new URLSearchParams({ closeFrom: fmt(now), closeTo: fmt(end), page, size: 20 })
+    if (searchKw) params.set('keyword', searchKw)
+    if (filters.method) params.set('procMethod', filters.method)
+    if (filters.nature) params.set('procNature', filters.nature)
+
+    fetch(`/api/adv-tenders?${params}`)
       .then(r => r.json())
       .then(d => { setTenders(d.tenders || []); setTotalPages(d.totalPages || 1) })
       .catch(() => {})
       .finally(() => setLoading(false))
   }
+
+  function handleSearch() { setPage(1); load() }
+  function handleFilterChange(key, val) { setFilters(f => ({ ...f, [key]: val })); setPage(1) }
 
   function timeLeft(dateStr) {
     if (!dateStr) return ''
@@ -54,14 +65,24 @@ export default function ClosingSoon({ onViewTender }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <span className="text-3xl">⏰</span> Closing Soon
-          </h1>
-          <p className="text-sm text-slate-400 mt-1">Tenders approaching deadline — don't miss your window</p>
-        </div>
-        <div className="flex gap-2">
+      <div>
+        <h1 className="text-2xl font-bold text-white flex items-center gap-3">
+          <span className="text-3xl">⏰</span> Closing Soon
+        </h1>
+        <p className="text-sm text-slate-400 mt-1">Tenders approaching deadline — don't miss your window</p>
+      </div>
+
+      <PageSearch
+        keyword={searchKw}
+        onKeywordChange={setSearchKw}
+        onSearch={handleSearch}
+        placeholder="Filter by keyword, ministry, description..."
+        filters={['method', 'nature']}
+        filterValues={filters}
+        onFilterChange={handleFilterChange}
+        loading={loading}
+      >
+        <div className="flex gap-1.5">
           {[
             { v: '3', l: '3 Days' },
             { v: '7', l: '7 Days' },
@@ -69,12 +90,12 @@ export default function ClosingSoon({ onViewTender }) {
             { v: '30', l: '30 Days' },
           ].map(({ v, l }) => (
             <button key={v} onClick={() => { setRange(v); setPage(1) }}
-              className={`px-3 py-1.5 text-xs rounded-lg transition-colors ${
-                range === v ? 'bg-brand-500 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
+              className={`px-2.5 py-1.5 text-xs rounded-lg transition-colors ${
+                range === v ? 'bg-brand-500 text-white' : 'bg-slate-800/80 text-slate-400 hover:bg-slate-700'
               }`}>{l}</button>
           ))}
         </div>
-      </div>
+      </PageSearch>
 
       {/* Stats */}
       {!loading && tenders.length > 0 && (

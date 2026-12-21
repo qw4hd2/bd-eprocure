@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Lock, ChevronDown, ChevronRight, AlertTriangle } from 'lucide-react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 export default function OfficerTracker() {
   const [keyword, setKeyword] = useState('')
@@ -40,12 +41,14 @@ export default function OfficerTracker() {
         <p className="text-slate-400 text-sm mt-0.5">Track authorised officers — who signs awards, to whom, and how often</p>
       </div>
 
-      <div className="flex gap-3">
-        <input value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="Search by sector or PE (e.g. road, LGED, agriculture)..." className="flex-1" onKeyDown={e => e.key === 'Enter' && search()} />
-        <button onClick={search} disabled={loading || !keyword.trim()} className="px-5 py-2 bg-brand-500 text-white rounded-lg text-sm hover:bg-brand-600 disabled:opacity-50">
-          {loading ? 'Scanning...' : 'Scan Officers'}
-        </button>
-      </div>
+      <PageSearch
+        keyword={keyword}
+        onKeywordChange={setKeyword}
+        onSearch={search}
+        placeholder="Search by sector or PE (e.g. road, LGED, agriculture)..."
+        loading={loading}
+        resultCount={data?.totalOfficers}
+      />
 
       {data?.error && <div className="p-4 glass rounded-xl text-red-400 text-sm">Error: {data.error}</div>}
 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 export default function ContractorTracker() {
   const [keyword, setKeyword] = useState('')
@@ -9,6 +10,7 @@ export default function ContractorTracker() {
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const [searched, setSearched] = useState(false)
+  const [statusFilter, setStatusFilter] = useState('')
 
   function search(pg = 1) {
     setLoading(true)
@@ -23,6 +25,10 @@ export default function ContractorTracker() {
       .catch(() => {})
       .finally(() => setLoading(false))
   }
+
+  const displayedContracts = statusFilter
+    ? contracts.filter(c => c.status === statusFilter)
+    : contracts
 
   const stats = contracts.length > 0 ? {
     total: contracts.length,
@@ -39,35 +45,29 @@ export default function ContractorTracker() {
         <p className="text-slate-400 text-sm mt-1">Search contractor performance records &amp; active contracts from e-GP</p>
       </div>
 
-      <div className="glass rounded-xl p-5">
-        <div className="grid sm:grid-cols-2 gap-4 mb-4">
-          <div>
-            <label className="text-xs text-slate-400 block mb-1">Search by keyword</label>
-            <input
-              type="text" value={keyword} onChange={e => setKeyword(e.target.value)}
-              placeholder="e.g. road, bridge, hospital..."
-              className="w-full bg-slate-800 text-white border border-slate-600 rounded-lg px-3 py-2 text-sm"
-              onKeyDown={e => e.key === 'Enter' && search()}
-            />
-          </div>
-          <div>
-            <label className="text-xs text-slate-400 block mb-1">Search by contractor name</label>
-            <input
-              type="text" value={contractor} onChange={e => setContractor(e.target.value)}
-              placeholder="e.g. M/S Enterprise..."
-              className="w-full bg-slate-800 text-white border border-slate-600 rounded-lg px-3 py-2 text-sm"
-              onKeyDown={e => e.key === 'Enter' && search()}
-            />
-          </div>
-        </div>
-        <button
-          onClick={() => search()}
-          disabled={loading}
-          className="px-6 py-2 bg-brand-500 text-white rounded-lg text-sm font-medium hover:bg-brand-600 disabled:opacity-50"
-        >
-          {loading ? 'Searching...' : 'Search Contracts'}
-        </button>
-      </div>
+      <PageSearch
+        keyword={keyword}
+        onKeywordChange={setKeyword}
+        onSearch={() => search()}
+        placeholder="Search by keyword (road, bridge, hospital)..."
+        filters={[]}
+        filterValues={{}}
+        resultCount={searched ? displayedContracts.length : undefined}
+        loading={loading}
+      >
+        <input
+          type="text" value={contractor} onChange={e => setContractor(e.target.value)}
+          placeholder="Contractor name..."
+          className="bg-slate-800/80 text-white border border-slate-600/50 rounded-lg px-3 py-2 text-xs min-w-[180px]"
+          onKeyDown={e => e.key === 'Enter' && search()}
+        />
+        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
+          className="bg-slate-800/80 text-white border border-slate-600/50 rounded-lg px-3 py-2 text-xs min-w-[120px]">
+          <option value="">All Status</option>
+          <option value="Ongoing">Ongoing</option>
+          <option value="Completed">Completed</option>
+        </select>
+      </PageSearch>
 
       {stats && (
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
@@ -99,7 +99,7 @@ export default function ContractorTracker() {
                 </tr>
               </thead>
               <tbody>
-                {contracts.map((c, i) => (
+                {displayedContracts.map((c, i) => (
                   <tr key={i} className="border-b border-slate-700/30 hover:bg-slate-800/30">
                     <td className="px-3 py-2 text-xs text-slate-500">{c.sl}</td>
                     <td className="px-3 py-2">
@@ -128,7 +128,7 @@ export default function ContractorTracker() {
             </table>
           </div>
 
-          {contracts.length === 0 && !loading && (
+          {displayedContracts.length === 0 && !loading && (
             <p className="text-center text-slate-500 py-6">No contracts found. Try a different search.</p>
           )}
 

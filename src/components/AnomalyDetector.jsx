@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import PageSearch from './PageSearch'
 
 const SEVERITY_COLORS = {
   high: { bg: 'bg-red-500/10', border: 'border-red-500/30', text: 'text-red-400', badge: 'bg-red-500/20 text-red-400' },
@@ -18,6 +19,7 @@ export default function AnomalyDetector() {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [filter, setFilter] = useState('all')
+  const [severityFilter, setSeverityFilter] = useState('')
 
   function scan() {
     setLoading(true)
@@ -39,7 +41,9 @@ export default function AnomalyDetector() {
     el.download = `anomalies-${keyword || 'all'}.csv`; el.click()
   }
 
-  const filtered = data?.anomalies?.filter(a => filter === 'all' || a.type === filter) || []
+  const filtered = (data?.anomalies || [])
+    .filter(a => filter === 'all' || a.type === filter)
+    .filter(a => !severityFilter || a.severity === severityFilter)
   const types = data ? [...new Set(data.anomalies.map(a => a.type))] : []
 
   return (
@@ -49,19 +53,22 @@ export default function AnomalyDetector() {
         <p className="text-slate-400 text-sm mt-1">AI-powered red flag scanner — find suspicious patterns in procurement awards</p>
       </div>
 
-      <div className="glass rounded-xl p-5 flex flex-wrap gap-3 items-end">
-        <div className="flex-1 min-w-[250px]">
-          <label className="text-xs text-slate-400 block mb-1">Filter by sector (optional)</label>
-          <input type="text" value={keyword} onChange={e => setKeyword(e.target.value)}
-            placeholder="Leave empty to scan all recent awards..."
-            className="w-full bg-slate-800 text-white border border-slate-600 rounded-lg px-3 py-2 text-sm"
-            onKeyDown={e => e.key === 'Enter' && scan()} />
-        </div>
-        <button onClick={scan} disabled={loading}
-          className="px-6 py-2 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 disabled:opacity-50">
-          {loading ? 'Scanning...' : 'Scan for Anomalies'}
-        </button>
-      </div>
+      <PageSearch
+        keyword={keyword}
+        onKeywordChange={setKeyword}
+        onSearch={scan}
+        placeholder="Filter by sector (leave empty to scan all)..."
+        loading={loading}
+        resultCount={data?.anomaliesFound}
+      >
+        <select value={severityFilter} onChange={e => setSeverityFilter(e.target.value)}
+          className="bg-slate-800/80 text-white border border-slate-600/50 rounded-lg px-3 py-2 text-xs min-w-[120px]">
+          <option value="">All Severities</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </PageSearch>
 
       {loading && (
         <div className="text-center py-16">

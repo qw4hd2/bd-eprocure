@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 export default function WinRateCalc() {
   const [contractor, setContractor] = useState('')

@@ -1,18 +1,20 @@
 import React, { useState } from 'react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 export default function ContractorIntel() {
   const [keyword, setKeyword] = useState('')
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState(null)
   const [selectedContractor, setSelectedContractor] = useState(null)
+  const [filters, setFilters] = useState({ district: '', method: '' })
 
-  async function search(e) {
-    e.preventDefault()
+  async function search() {
     if (!keyword.trim()) return
     setLoading(true)
     try {
-      const res = await fetch(`/api/similar-awards?keyword=${encodeURIComponent(keyword)}&size=50`)
+      const kw = [keyword, filters.district, filters.method].filter(Boolean).join(' ')
+      const res = await fetch(`/api/similar-awards?keyword=${encodeURIComponent(kw)}&size=50`)
       if (!res.ok) throw new Error('API error')
       setResult(await res.json())
       setSelectedContractor(null)
@@ -22,6 +24,8 @@ export default function ContractorIntel() {
       setLoading(false)
     }
   }
+
+  function handleFilterChange(key, val) { setFilters(f => ({ ...f, [key]: val })) }
 
   const awards = result?.awards || []
 
@@ -61,23 +65,17 @@ export default function ContractorIntel() {
         </p>
       </div>
 
-      <form onSubmit={search} className="glass rounded-xl p-5">
-        <label className="text-sm font-medium text-white block mb-2">
-          Search by sector, tender type, or area
-        </label>
-        <div className="flex gap-3">
-          <input
-            type="text"
-            value={keyword}
-            onChange={e => setKeyword(e.target.value)}
-            placeholder='e.g. "road construction Dhaka" or "medical supply" or "building repair"'
-            className="flex-1 text-lg"
-          />
-          <button type="submit" disabled={loading} className="px-6 py-2 bg-brand-500 text-white rounded-lg hover:bg-brand-600 transition-colors disabled:opacity-50">
-            {loading ? 'Searching...' : 'Analyze'}
-          </button>
-        </div>
-      </form>
+      <PageSearch
+        keyword={keyword}
+        onKeywordChange={setKeyword}
+        onSearch={search}
+        placeholder='Search sector, tender type, or area — e.g. "road construction Dhaka"'
+        filters={['district', 'method']}
+        filterValues={filters}
+        onFilterChange={handleFilterChange}
+        resultCount={result ? ranked.length : undefined}
+        loading={loading}
+      />
 
       {result && ranked.length === 0 && (
         <div className="glass rounded-xl p-8 text-center text-slate-400">No matching awards found.</div>

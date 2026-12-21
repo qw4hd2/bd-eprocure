@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 export default function CompanyXray() {
   const [query, setQuery] = useState('')
@@ -8,6 +9,7 @@ export default function CompanyXray() {
   const [loading, setLoading] = useState(false)
   const [ecmsPage, setEcmsPage] = useState(1)
   const [ecmsTotalPages, setEcmsTotalPages] = useState(1)
+  const [statusFilter, setStatusFilter] = useState('')
 
   function search(pg = 1) {
     if (!query.trim()) return
@@ -26,10 +28,13 @@ export default function CompanyXray() {
 
   function handleKey(e) { if (e.key === 'Enter') search() }
 
-  const contracts = ecmsData?.contracts || []
+  const allContracts = ecmsData?.contracts || []
+  const contracts = statusFilter
+    ? allContracts.filter(c => c.status?.toLowerCase().includes(statusFilter))
+    : allContracts
   const totalValue = contracts.reduce((s, c) => s + (c.contractAmount || 0), 0)
-  const ongoing = contracts.filter(c => c.status?.toLowerCase().includes('ongoing')).length
-  const completed = contracts.filter(c => c.status?.toLowerCase().includes('completed') || c.status?.toLowerCase().includes('closed')).length
+  const ongoing = allContracts.filter(c => c.status?.toLowerCase().includes('ongoing')).length
+  const completed = allContracts.filter(c => c.status?.toLowerCase().includes('completed') || c.status?.toLowerCase().includes('closed')).length
 
   return (
     <div className="space-y-6">
@@ -40,18 +45,20 @@ export default function CompanyXray() {
         <p className="text-sm text-slate-400 mt-1">Deep intelligence on any company — contracts, win history, methods, districts</p>
       </div>
 
-      {/* Search */}
-      <div className="glass rounded-xl p-6">
-        <div className="flex gap-3">
-          <input value={query} onChange={e => setQuery(e.target.value)} onKeyDown={handleKey}
-            placeholder="Enter company name (e.g. Smart Technologies, Star Tech)"
-            className="flex-1 bg-slate-800 border border-slate-700 text-white rounded-lg px-4 py-2.5 text-sm" />
-          <button onClick={() => search()} disabled={loading || !query.trim()}
-            className="px-6 py-2.5 bg-brand-500 hover:bg-brand-600 text-white rounded-lg text-sm font-medium disabled:opacity-50">
-            {loading ? 'Scanning...' : 'X-Ray'}
-          </button>
-        </div>
-      </div>
+      <PageSearch
+        keyword={query}
+        onKeywordChange={setQuery}
+        onSearch={() => search()}
+        placeholder="Enter company name (e.g. Smart Technologies, Star Tech)"
+        loading={loading}
+      >
+        <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}
+          className="bg-slate-800/80 text-white border border-slate-600/50 rounded-lg px-3 py-2 text-xs min-w-[130px]">
+          <option value="">All Statuses</option>
+          <option value="ongoing">Ongoing</option>
+          <option value="completed">Completed</option>
+        </select>
+      </PageSearch>
 
       {/* Intel summary */}
       {intelData && intelData.totalWins > 0 && (

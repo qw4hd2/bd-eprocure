@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import PageSearch from './PageSearch'
 
 export default function RivalryMap() {
   const [company1, setCompany1] = useState('')
@@ -32,30 +33,21 @@ export default function RivalryMap() {
         <p className="text-slate-400 text-sm mt-1">Head-to-head comparison between two contractors — who wins more, where, and by how much</p>
       </div>
 
-      <div className="glass rounded-xl p-5">
-        <div className="grid md:grid-cols-2 gap-3">
-          <div>
-            <label className="text-xs text-slate-400 block mb-1">Company 1</label>
-            <input type="text" value={company1} onChange={e => setCompany1(e.target.value)}
-              placeholder="e.g. M/S Enterprise..."
-              className="w-full bg-slate-800 text-white border border-slate-600 rounded-lg px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label className="text-xs text-slate-400 block mb-1">Company 2</label>
-            <input type="text" value={company2} onChange={e => setCompany2(e.target.value)}
-              placeholder="e.g. ABC Construction..."
-              className="w-full bg-slate-800 text-white border border-slate-600 rounded-lg px-3 py-2 text-sm"
-              onKeyDown={e => e.key === 'Enter' && compare()} />
-          </div>
+      <PageSearch
+        keyword={company1}
+        onKeywordChange={setCompany1}
+        onSearch={compare}
+        placeholder="Company 1 (e.g. M/S Enterprise)..."
+        loading={loading}
+      >
+        <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+          <span className="text-xs text-slate-500 shrink-0">vs</span>
+          <input value={company2} onChange={e => setCompany2(e.target.value)}
+            placeholder="Company 2 (e.g. ABC Construction)..."
+            className="flex-1 bg-slate-800/60 border border-slate-700/50 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 outline-none"
+            onKeyDown={e => e.key === 'Enter' && compare()} />
         </div>
-        <div className="mt-3 flex justify-between">
-          <span className="text-xs text-slate-500">Enter partial names — matches awards containing these words</span>
-          <button onClick={compare} disabled={loading}
-            className="px-6 py-2 bg-purple-600 text-white rounded-lg text-sm font-medium hover:bg-purple-700 disabled:opacity-50">
-            {loading ? 'Comparing...' : 'Compare'}
-          </button>
-        </div>
-      </div>
+      </PageSearch>
 
       {loading && <div className="text-center py-16 text-purple-400 animate-pulse text-sm">Analyzing head-to-head records...</div>}
 

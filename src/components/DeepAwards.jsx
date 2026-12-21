@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Lock, Building2, User, MapPin, Calendar, Briefcase } from 'lucide-react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 export default function DeepAwards() {
   const [keyword, setKeyword] = useState('')
@@ -51,12 +52,17 @@ export default function DeepAwards() {
         <p className="text-slate-400 text-sm mt-0.5">Full 25-field award intelligence — project codes, officers, ownership, funding sources</p>
       </div>
 
-      <div className="flex gap-3">
-        <input value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="Search awards (e.g. road, bridge, fertilizer)..." className="flex-1" onKeyDown={e => e.key === 'Enter' && search()} />
-        <button onClick={search} disabled={loading || !keyword.trim()} className="px-5 py-2 bg-brand-500 text-white rounded-lg text-sm hover:bg-brand-600 disabled:opacity-50">
-          {loading ? 'Deep Scanning...' : 'Deep Scan'}
-        </button>
-      </div>
+      <PageSearch
+        keyword={keyword}
+        onKeywordChange={setKeyword}
+        onSearch={search}
+        placeholder="Search awards (e.g. road, bridge, fertilizer)..."
+        filters={['district', 'method']}
+        filterValues={{}}
+        onFilterChange={() => {}}
+        loading={loading}
+        resultCount={data?.totalDetailedAwards}
+      />
 
       {!loading && !data && (
         <div className="glass rounded-xl p-3 border border-amber-500/20">

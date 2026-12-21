@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 export default function PriceTrends() {
   const [keyword, setKeyword] = useState('')
@@ -29,19 +30,16 @@ export default function PriceTrends() {
         <p className="text-slate-400 text-sm mt-1">Track how contract prices change over time — by year, quarter, and district</p>
       </div>
 
-      <div className="glass rounded-xl p-5">
-        <label className="text-xs text-slate-400 block mb-2">Work Type / Keyword</label>
-        <div className="flex gap-3">
-          <input type="text" value={keyword} onChange={e => setKeyword(e.target.value)}
-            placeholder="e.g. road repair, bridge construction, hospital..."
-            className="flex-1 bg-slate-800 text-white border border-slate-600 rounded-lg px-3 py-2 text-sm"
-            onKeyDown={e => e.key === 'Enter' && search()} />
-          <button onClick={search} disabled={loading}
-            className="px-6 py-2 bg-brand-500 text-white rounded-lg text-sm font-medium hover:bg-brand-600 disabled:opacity-50">
-            {loading ? 'Analyzing...' : 'Analyze Trends'}
-          </button>
-        </div>
-      </div>
+      <PageSearch
+        keyword={keyword}
+        onKeywordChange={setKeyword}
+        onSearch={search}
+        placeholder="e.g. road repair, bridge construction, hospital..."
+        filters={['district']}
+        filterValues={{}}
+        onFilterChange={() => {}}
+        loading={loading}
+      />
 
       {loading && <div className="text-center py-12 text-brand-500 animate-pulse text-sm">Fetching price history...</div>}
 

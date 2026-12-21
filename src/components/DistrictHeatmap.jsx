@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 const HEAT_COLORS = [
   'bg-slate-700', 'bg-blue-900', 'bg-blue-800', 'bg-blue-700',
@@ -49,18 +50,16 @@ export default function DistrictHeatmap() {
         <p className="text-slate-400 text-sm mt-1">Where the money flows — spending heatmap across Bangladesh's 64 districts</p>
       </div>
 
-      <form onSubmit={handleSearch} className="glass rounded-xl p-5 flex flex-wrap gap-3 items-end">
-        <div className="flex-1 min-w-[200px]">
-          <label className="text-xs text-slate-400 block mb-1">Filter by sector</label>
-          <input type="text" value={searchInput} onChange={e => setSearchInput(e.target.value)}
-            placeholder="Leave empty for all sectors, or type: road, hospital, bridge..."
-            className="w-full bg-slate-800 text-white border border-slate-600 rounded-lg px-3 py-2 text-sm" />
-        </div>
-        <button type="submit" disabled={loading}
-          className="px-6 py-2 bg-brand-500 text-white rounded-lg text-sm font-medium hover:bg-brand-600 disabled:opacity-50">
-          {loading ? 'Loading...' : 'Load'}
-        </button>
-      </form>
+      <PageSearch keyword={searchInput} onKeywordChange={setSearchInput} onSearch={() => { setKeyword(searchInput); load(searchInput) }}
+        placeholder="Leave empty for all sectors, or type: road, hospital, bridge..." loading={loading} filters={[]}>
+        <select value={sortBy} onChange={e => setSortBy(e.target.value)}
+          className="bg-slate-800/80 text-white border border-slate-600/50 rounded-lg px-3 py-2 text-xs min-w-[130px]">
+          <option value="value">Sort: Total Value</option>
+          <option value="awards">Sort: Awards Count</option>
+          <option value="competition">Sort: Competition</option>
+          <option value="avg">Sort: Avg Value</option>
+        </select>
+      </PageSearch>
 
       {data && !loading && (
         <>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 export default function ContractorGrowth() {
   const [contractor, setContractor] = useState('')
@@ -37,12 +38,13 @@ export default function ContractorGrowth() {
         <p className="text-slate-400 text-sm mt-0.5">Year-over-year win rate, value growth, and expansion analysis</p>
       </div>
 
-      <div className="flex gap-3">
-        <input value={contractor} onChange={e => setContractor(e.target.value)} placeholder="Enter contractor name..." className="flex-1" onKeyDown={e => e.key === 'Enter' && analyze()} />
-        <button onClick={analyze} disabled={loading || !contractor.trim()} className="px-5 py-2 bg-emerald-500 text-white rounded-lg text-sm hover:bg-emerald-600 disabled:opacity-50">
-          {loading ? 'Analyzing...' : 'Track Growth'}
-        </button>
-      </div>
+      <PageSearch
+        keyword={contractor}
+        onKeywordChange={setContractor}
+        onSearch={analyze}
+        placeholder="Enter contractor name..."
+        loading={loading}
+      />
 
       {data?.error && <div className="p-4 glass rounded-xl text-red-400 text-sm">Error: {data.error}</div>}
 

@@ -1,25 +1,30 @@
 import React, { useState } from 'react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 export default function BudgetVsActual() {
   const [keyword, setKeyword] = useState('')
   const [searchInput, setSearchInput] = useState('')
+  const [filters, setFilters] = useState({ district: '', method: '' })
   const [comparisons, setComparisons] = useState([])
   const [loading, setLoading] = useState(false)
   const [searched, setSearched] = useState(false)
   const [appPackages, setAppPackages] = useState([])
   const [appLoading, setAppLoading] = useState(false)
 
+  function handleFilterChange(key, val) { setFilters(f => ({ ...f, [key]: val })) }
+
   function search() {
     if (!searchInput.trim()) return
+    const kw = [searchInput, filters.district, filters.method].filter(Boolean).join(' ')
     setKeyword(searchInput)
     setLoading(true)
     setSearched(true)
     setAppPackages([])
 
     Promise.all([
-      fetch(`/api/budget-vs-actual?keyword=${encodeURIComponent(searchInput)}&size=15`).then(r => r.json()),
-      fetch(`/api/awards?keyword=${encodeURIComponent(searchInput)}&size=15`).then(r => r.json()),
+      fetch(`/api/budget-vs-actual?keyword=${encodeURIComponent(kw)}&size=15`).then(r => r.json()),
+      fetch(`/api/awards?keyword=${encodeURIComponent(kw)}&size=15`).then(r => r.json()),
     ])
       .then(([bva, awards]) => {
         setComparisons(bva.comparisons || awards.awards?.map(a => ({
@@ -68,26 +73,17 @@ export default function BudgetVsActual() {
         <p className="text-slate-400 text-sm mt-1">Compare government estimated budget (from APP) with actual contract award prices</p>
       </div>
 
-      <div className="glass rounded-xl p-5">
-        <label className="text-xs text-slate-400 block mb-2">Search by project/package keyword</label>
-        <div className="flex gap-3">
-          <input
-            type="text"
-            value={searchInput}
-            onChange={e => setSearchInput(e.target.value)}
-            placeholder="e.g. road construction, hospital, bridge..."
-            className="flex-1 bg-slate-800 text-white border border-slate-600 rounded-lg px-3 py-2 text-sm"
-            onKeyDown={e => e.key === 'Enter' && search()}
-          />
-          <button
-            onClick={search}
-            disabled={loading}
-            className="px-6 py-2 bg-brand-500 text-white rounded-lg text-sm font-medium hover:bg-brand-600 disabled:opacity-50"
-          >
-            {loading ? 'Searching...' : 'Compare'}
-          </button>
-        </div>
-      </div>
+      <PageSearch
+        keyword={searchInput}
+        onKeywordChange={setSearchInput}
+        onSearch={search}
+        placeholder="Search project/package keyword (road, hospital, bridge)..."
+        filters={['district', 'method']}
+        filterValues={filters}
+        onFilterChange={handleFilterChange}
+        resultCount={searched ? comparisons.length : undefined}
+        loading={loading}
+      />
 
       {stats && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 function RadarChart({ dims }) {
   const size = 200, cx = 100, cy = 100, r = 75
@@ -78,12 +79,7 @@ export default function ContractorDNA() {
         <p className="text-slate-400 text-sm mt-0.5">Behavioral fingerprint — geographic spread, sector focus, PE loyalty, and growth trajectory</p>
       </div>
 
-      <div className="flex gap-3">
-        <input value={name} onChange={e => setName(e.target.value)} placeholder="Contractor name..." className="flex-1" onKeyDown={e => e.key === 'Enter' && profile()} />
-        <button onClick={profile} disabled={loading || !name.trim()} className="px-5 py-2 bg-brand-500 text-white rounded-lg text-sm hover:bg-brand-600 disabled:opacity-50">
-          {loading ? 'Analyzing...' : 'Profile'}
-        </button>
-      </div>
+      <PageSearch keyword={name} onKeywordChange={setName} onSearch={profile} placeholder="Enter contractor name..." loading={loading} />
 
       {data?.error && <div className="p-4 glass rounded-xl text-red-400 text-sm">Error: {data.error}</div>}
 

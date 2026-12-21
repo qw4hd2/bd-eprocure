@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Lock, FolderKanban, ChevronDown, ChevronRight } from 'lucide-react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 export default function ProjectTracker() {
   const [keyword, setKeyword] = useState('')
@@ -60,12 +61,17 @@ export default function ProjectTracker() {
         </div>
       </div>
 
-      <div className="flex gap-3">
-        <input value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="Search projects (e.g. road, bridge, school)..." className="flex-1" onKeyDown={e => e.key === 'Enter' && search()} />
-        <button onClick={search} disabled={loading || !keyword.trim()} className="px-5 py-2 bg-brand-500 text-white rounded-lg text-sm hover:bg-brand-600 disabled:opacity-50">
-          {loading ? 'Tracking...' : 'Track Projects'}
-        </button>
-      </div>
+      <PageSearch
+        keyword={keyword}
+        onKeywordChange={setKeyword}
+        onSearch={search}
+        placeholder="Search projects (e.g. road, bridge, school)..."
+        filters={['method']}
+        filterValues={{}}
+        onFilterChange={() => {}}
+        loading={loading}
+        resultCount={data?.totalProjects}
+      />
 
       {data?.error && <div className="p-4 glass rounded-xl text-red-400 text-sm">Error: {data.error}</div>}
 

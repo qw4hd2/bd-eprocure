@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import PageSearch from './PageSearch'
 
 export default function SeasonalIntel() {
   const [keyword, setKeyword] = useState('')
@@ -25,12 +26,13 @@ export default function SeasonalIntel() {
         <p className="text-slate-400 text-sm mt-0.5">Peak months, quarters, and seasonal patterns for strategic bidding</p>
       </div>
 
-      <div className="flex gap-3">
-        <input value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="Filter by sector (road, building, IT)..." className="flex-1" onKeyDown={e => e.key === 'Enter' && analyze()} />
-        <button onClick={analyze} disabled={loading} className="px-5 py-2 bg-cyan-500 text-white rounded-lg text-sm hover:bg-cyan-600 disabled:opacity-50">
-          {loading ? 'Analyzing...' : 'Analyze Seasons'}
-        </button>
-      </div>
+      <PageSearch
+        keyword={keyword}
+        onKeywordChange={setKeyword}
+        onSearch={analyze}
+        placeholder="Filter by sector (road, building, IT)..."
+        loading={loading}
+      />
 
       {data?.error && <div className="p-4 glass rounded-xl text-red-400 text-sm">Error: {data.error}</div>}
 

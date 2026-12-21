@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import {
   LayoutDashboard, Bell, FileText, Award, Lock, Scale, TrendingUp,
   Map, Trophy, ScrollText, DollarSign, Search, Calculator, Ban,
@@ -6,7 +6,7 @@ import {
   CalendarRange, LineChart, Landmark, Target, PieChart, Layers,
   SearchCode, Star, GitCompare, Printer, Gauge, Share2, BarChart3,
   Fingerprint, Link2, FolderSearch, UserCheck, Scan,
-  ChevronLeft, ChevronRight, Radio, Radar, Filter, Microscope, Timer
+  ChevronLeft, ChevronRight, Radio, Radar, Filter, Microscope, Timer, X
 } from 'lucide-react'
 
 const NAV = [
@@ -54,7 +54,39 @@ const NAV = [
   { key: 'slt', label: 'SLT Calculator', Icon: Calculator },
 ]
 
-export default function Sidebar({ currentPage, onNavigate, isOpen, onToggle }) {
+export default function Sidebar({ currentPage, onNavigate, isOpen, onToggle, onGlobalSearch }) {
+  const [query, setQuery] = useState('')
+  const [showResults, setShowResults] = useState(false)
+  const inputRef = useRef(null)
+  const wrapRef = useRef(null)
+
+  useEffect(() => {
+    function close(e) { if (wrapRef.current && !wrapRef.current.contains(e.target)) setShowResults(false) }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [])
+
+  const q = query.toLowerCase()
+  const matched = q ? NAV.filter(n => n.label.toLowerCase().includes(q) || n.key.includes(q)) : []
+
+  function go(key) {
+    onNavigate(key)
+    if (onGlobalSearch) onGlobalSearch(query, key)
+    setShowResults(false)
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault()
+    if (!query.trim()) return
+    if (matched.length) {
+      go(matched[0].key)
+    } else {
+      onNavigate('search')
+      if (onGlobalSearch) onGlobalSearch(query, 'search')
+      setShowResults(false)
+    }
+  }
+
   return (
     <aside className={`fixed top-0 left-0 h-screen z-50 flex flex-col transition-all duration-300 bg-slate-900/95 backdrop-blur-xl border-r border-slate-700/50 ${isOpen ? 'w-60' : 'w-[60px]'}`}>
       <div className={`h-14 flex items-center border-b border-slate-700/50 ${isOpen ? 'px-4 gap-3' : 'justify-center'}`}>
@@ -67,6 +99,49 @@ export default function Sidebar({ currentPage, onNavigate, isOpen, onToggle }) {
         <button onClick={onToggle} className="p-1.5 rounded-md hover:bg-slate-700/50 text-slate-400 hover:text-white transition-colors">
           {isOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
         </button>
+      </div>
+
+      {/* Global Search */}
+      <div className={`border-b border-slate-700/50 ${isOpen ? 'px-3 py-2.5' : 'px-1.5 py-2.5'}`} ref={wrapRef}>
+        {isOpen ? (
+          <form onSubmit={handleSubmit} className="relative">
+            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
+            <input
+              ref={inputRef}
+              type="text"
+              value={query}
+              onChange={e => { setQuery(e.target.value); setShowResults(true) }}
+              onFocus={() => query && setShowResults(true)}
+              placeholder="Quick search..."
+              className="w-full pl-8 pr-7 py-1.5 bg-slate-800/60 border border-slate-700/50 rounded-md text-xs text-white placeholder-slate-500 focus:border-brand-500/50 outline-none"
+            />
+            {query && (
+              <button type="button" onClick={() => { setQuery(''); setShowResults(false); inputRef.current?.focus() }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"><X size={12} /></button>
+            )}
+            {showResults && query && (
+              <div className="absolute top-full left-0 right-0 mt-1 bg-slate-800 border border-slate-700/50 rounded-lg shadow-xl overflow-hidden z-50 max-h-64 overflow-y-auto">
+                {matched.length > 0 ? matched.slice(0, 8).map(n => (
+                  <button key={n.key} onClick={() => go(n.key)}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-300 hover:bg-slate-700/50 hover:text-white transition-colors text-left">
+                    <n.Icon size={14} className="shrink-0 text-slate-500" />
+                    <span>{n.label}</span>
+                    {n.isDeep && <span className="ml-auto text-[8px] text-red-400 font-bold">DEEP</span>}
+                  </button>
+                )) : (
+                  <button onClick={handleSubmit} className="w-full px-3 py-2.5 text-xs text-brand-400 hover:bg-slate-700/50 text-left">
+                    Search "{query}" in Universal Search →
+                  </button>
+                )}
+              </div>
+            )}
+          </form>
+        ) : (
+          <button onClick={() => { onToggle(); setTimeout(() => inputRef.current?.focus(), 300) }}
+            title="Search" className="w-full flex justify-center p-1.5 rounded-md hover:bg-slate-700/50 text-slate-400 hover:text-white transition-colors">
+            <Search size={16} />
+          </button>
+        )}
       </div>
 
       <nav className="flex-1 py-2 px-1.5 space-y-0.5 overflow-y-auto scrollbar-thin">

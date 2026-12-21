@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 const YEARS = ['2027-2028', '2026-2027', '2025-2026', '2024-2025']
 
@@ -14,6 +15,12 @@ export default function UpcomingRadar() {
   const [pkgLoading, setPkgLoading] = useState(false)
   const [detail, setDetail] = useState(null)
   const [detailLoading, setDetailLoading] = useState(false)
+  const [searchKw, setSearchKw] = useState('')
+
+  const q = searchKw.toLowerCase()
+  const filteredProjects = q
+    ? projects.filter(p => [p.projectName, p.ministry, p.organization, p.division].join(' ').toLowerCase().includes(q))
+    : projects
 
   useEffect(() => { loadProjects() }, [year, page])
 
@@ -50,18 +57,28 @@ export default function UpcomingRadar() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <span className="text-3xl">📡</span> Upcoming Tender Radar
-          </h1>
-          <p className="text-sm text-slate-400 mt-1">Future procurement plans — know what tenders are coming before they're published</p>
-        </div>
+      <div>
+        <h1 className="text-2xl font-bold text-white flex items-center gap-3">
+          <span className="text-3xl">📡</span> Upcoming Tender Radar
+        </h1>
+        <p className="text-sm text-slate-400 mt-1">Future procurement plans — know what tenders are coming before they're published</p>
+      </div>
+
+      <PageSearch
+        keyword={searchKw}
+        onKeywordChange={setSearchKw}
+        onSearch={() => {}}
+        placeholder="Filter projects by name, ministry, organization..."
+        filters={[]}
+        filterValues={{}}
+        resultCount={filteredProjects.length}
+        loading={loading}
+      >
         <select value={year} onChange={e => { setYear(e.target.value); setPage(1); setSelected(null) }}
-          className="bg-slate-800 border border-slate-700 text-white rounded-lg px-3 py-2 text-sm">
+          className="bg-slate-800/80 border border-slate-600/50 text-white rounded-lg px-3 py-2 text-xs">
           {YEARS.map(y => <option key={y} value={y}>{y}</option>)}
         </select>
-      </div>
+      </PageSearch>
 
       {year === '2027-2028' && (
         <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/20">
@@ -79,7 +96,7 @@ export default function UpcomingRadar() {
           </div>
 
           <div className="space-y-2">
-            {projects.map((p, i) => (
+            {filteredProjects.map((p, i) => (
               <button key={i} onClick={() => selectProject(p)}
                 className="w-full text-left p-3 rounded-lg hover:bg-slate-700/40 transition-colors border border-transparent hover:border-slate-600/50">
                 <div className="flex justify-between items-start">

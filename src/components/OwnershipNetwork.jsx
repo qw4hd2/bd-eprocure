@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import PageSearch from './PageSearch'
 
 export default function OwnershipNetwork() {
   const [keyword, setKeyword] = useState('')
@@ -31,19 +32,13 @@ export default function OwnershipNetwork() {
         <p className="text-slate-400 text-sm mt-1">Cross-reference owners across companies — find hidden connections behind winning contractors</p>
       </div>
 
-      <div className="glass rounded-xl p-5 flex flex-wrap gap-3 items-end">
-        <div className="flex-1 min-w-[250px]">
-          <label className="text-xs text-slate-400 block mb-1">Search by sector or company</label>
-          <input type="text" value={keyword} onChange={e => setKeyword(e.target.value)}
-            placeholder="e.g. road, bridge, construction..."
-            className="w-full bg-slate-800 text-white border border-slate-600 rounded-lg px-3 py-2 text-sm"
-            onKeyDown={e => e.key === 'Enter' && search()} />
-        </div>
-        <button onClick={search} disabled={loading}
-          className="px-6 py-2 bg-brand-500 text-white rounded-lg text-sm font-medium hover:bg-brand-600 disabled:opacity-50">
-          {loading ? 'Scanning Awards...' : 'Map Owners'}
-        </button>
-      </div>
+      <PageSearch
+        keyword={keyword}
+        onKeywordChange={setKeyword}
+        onSearch={search}
+        placeholder="Search by sector or company (e.g. road, bridge, construction)..."
+        loading={loading}
+      />
 
       {loading && (
         <div className="text-center py-16">

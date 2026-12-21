@@ -1,11 +1,13 @@
 import React, { useState } from 'react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 export default function PEScoreboard() {
   const [keyword, setKeyword] = useState('')
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [sortBy, setSortBy] = useState('awards')
+  const [gradeFilter, setGradeFilter] = useState('')
 
   async function scan() {
     setLoading(true)
@@ -26,11 +28,13 @@ export default function PEScoreboard() {
   }
 
   const gradeColor = { A: 'text-emerald-400 bg-emerald-500/15', B: 'text-blue-400 bg-blue-500/15', C: 'text-amber-400 bg-amber-500/15', D: 'text-red-400 bg-red-500/15' }
-  const sorted = data?.scoreboard ? [...data.scoreboard].sort((a, b) => {
-    if (sortBy === 'grade') return a.transparencyScore - b.transparencyScore
-    if (sortBy === 'value') return b.totalValue - a.totalValue
-    return b.awards - a.awards
-  }) : []
+  const sorted = data?.scoreboard ? [...data.scoreboard]
+    .filter(pe => !gradeFilter || pe.grade === gradeFilter)
+    .sort((a, b) => {
+      if (sortBy === 'grade') return a.transparencyScore - b.transparencyScore
+      if (sortBy === 'value') return b.totalValue - a.totalValue
+      return b.awards - a.awards
+    }) : []
 
   return (
     <div className="space-y-5">
@@ -39,12 +43,23 @@ export default function PEScoreboard() {
         <p className="text-slate-400 text-sm mt-0.5">Transparency scores for Procuring Entities — competition, diversity, favoritism</p>
       </div>
 
-      <div className="flex gap-3">
-        <input value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="Filter by sector keyword (optional)..." className="flex-1" onKeyDown={e => e.key === 'Enter' && scan()} />
-        <button onClick={scan} disabled={loading} className="px-5 py-2 bg-brand-500 text-white rounded-lg text-sm hover:bg-brand-600 disabled:opacity-50">
-          {loading ? 'Scoring...' : 'Score PEs'}
-        </button>
-      </div>
+      <PageSearch
+        keyword={keyword}
+        onKeywordChange={setKeyword}
+        onSearch={scan}
+        placeholder="Filter by sector keyword (optional)..."
+        loading={loading}
+        resultCount={data?.totalPEs}
+      >
+        <select value={gradeFilter} onChange={e => setGradeFilter(e.target.value)}
+          className="bg-slate-800/80 text-white border border-slate-600/50 rounded-lg px-3 py-2 text-xs min-w-[120px]">
+          <option value="">All Grades</option>
+          <option value="A">Grade A</option>
+          <option value="B">Grade B</option>
+          <option value="C">Grade C</option>
+          <option value="D">Grade D</option>
+        </select>
+      </PageSearch>
 
       {data?.error && <div className="p-4 glass rounded-xl text-red-400 text-sm">Error: {data.error}</div>}
 

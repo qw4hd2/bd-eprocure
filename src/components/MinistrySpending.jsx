@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { formatBDT } from '../utils/slt'
+import PageSearch from './PageSearch'
 
 export default function MinistrySpending() {
   const [keyword, setKeyword] = useState('')
@@ -34,12 +35,14 @@ export default function MinistrySpending() {
         <p className="text-slate-400 text-sm mt-0.5">Which ministries spend the most, and how competitive is their procurement?</p>
       </div>
 
-      <div className="flex gap-3">
-        <input value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="Filter by sector keyword (optional)..." className="flex-1" onKeyDown={e => e.key === 'Enter' && analyze()} />
-        <button onClick={analyze} disabled={loading} className="px-5 py-2 bg-purple-500 text-white rounded-lg text-sm hover:bg-purple-600 disabled:opacity-50">
-          {loading ? 'Analyzing...' : 'Analyze Ministries'}
-        </button>
-      </div>
+      <PageSearch
+        keyword={keyword}
+        onKeywordChange={setKeyword}
+        onSearch={analyze}
+        placeholder="Filter by sector keyword (optional)..."
+        loading={loading}
+        resultCount={data?.totalMinistries}
+      />
 
       {data?.error && <div className="p-4 glass rounded-xl text-red-400 text-sm">Error: {data.error}</div>}
 

@@ -1,6 +1,7 @@
 import React from 'react'
 import { useTenders, useAwards } from '../hooks/useEGP'
 import { formatBDT } from '../utils/slt'
+import { DonutChart, HorizontalBar } from './MiniChart'
 import {
   Bell, TrendingUp, Trophy, Map, Scale, ScrollText, DollarSign,
   Search, Calculator, Lock, Ban, FileText, Award, ArrowRight,
@@ -22,6 +23,20 @@ export default function Dashboard({ onViewTender, onNavigate }) {
     ministryCount[m] = (ministryCount[m] || 0) + 1
   }
   const topMinistries = Object.entries(ministryCount).sort((a, b) => b[1] - a[1]).slice(0, 5)
+  const ministryChartData = topMinistries.map(([name, count]) => ({ name: name.replace('Ministry of ', ''), value: count }))
+
+  const methodCount = {}
+  for (const t of tenders) {
+    const m = t.procurementMethod || 'Other'
+    methodCount[m] = (methodCount[m] || 0) + 1
+  }
+  const methodChartData = Object.entries(methodCount).sort((a, b) => b[1] - a[1]).map(([name, value]) => ({ name, value }))
+
+  const topAwards = awards.slice(0, 6).map(a => ({
+    name: (a.winnerName || '').slice(0, 15),
+    value: a.contractValueCrore || 0,
+  })).filter(a => a.value > 0)
+
   const loading = tLoad || aLoad
 
   return (
@@ -66,21 +81,15 @@ export default function Dashboard({ onViewTender, onNavigate }) {
           </div>
         </div>
 
-        {/* Top Ministries */}
-        <div className="glass rounded-xl p-5">
-          <h2 className="font-semibold text-white text-sm mb-4">Top Ministries</h2>
-          <div className="space-y-3">
-            {topMinistries.map(([name, count], i) => (
-              <div key={i}>
-                <div className="flex justify-between text-xs mb-1">
-                  <span className="text-slate-300 truncate pr-2">{name.replace('Ministry of ', '')}</span>
-                  <span className="text-slate-500 shrink-0">{count}</span>
-                </div>
-                <div className="h-1 bg-slate-800 rounded-full overflow-hidden">
-                  <div className="h-full bg-brand-500 rounded-full" style={{ width: `${(count / topMinistries[0]?.[1]) * 100}%` }} />
-                </div>
-              </div>
-            ))}
+        {/* Charts */}
+        <div className="space-y-5">
+          <div className="glass rounded-xl p-5">
+            <h2 className="font-semibold text-white text-sm mb-4">Top Ministries</h2>
+            <HorizontalBar data={ministryChartData} maxItems={5} color="#6366f1" />
+          </div>
+          <div className="glass rounded-xl p-5">
+            <h2 className="font-semibold text-white text-sm mb-4">By Method</h2>
+            <DonutChart data={methodChartData} size={140} />
           </div>
         </div>
       </div>
