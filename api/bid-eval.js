@@ -1,7 +1,7 @@
-const https = require('https');
+import https from 'https'
 
-const EGP_IP = '131.186.50.80';
-const EGP_HOST = 'www.eprocure.gov.bd';
+const EGP_IP = '131.186.50.80'
+const EGP_HOST = 'www.eprocure.gov.bd'
 
 function fetchWithSession(path, params, sessionId) {
   return new Promise((resolve, reject) => {
@@ -111,7 +111,7 @@ function parseDocPurchasers(html) {
   return purchasers;
 }
 
-module.exports = async function handler(req, res) {
+export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
   if (req.method === 'OPTIONS') return res.status(200).end();

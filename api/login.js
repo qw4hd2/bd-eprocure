@@ -1,7 +1,7 @@
-const https = require('https');
+import https from 'https'
 
-const EGP_IP = '131.186.50.80';
-const EGP_HOST = 'www.eprocure.gov.bd';
+const EGP_IP = '131.186.50.80'
+const EGP_HOST = 'www.eprocure.gov.bd'
 
 function egpRequest(method, path, body, cookies) {
   return new Promise((resolve, reject) => {
@@ -34,7 +34,7 @@ function egpRequest(method, path, body, cookies) {
   });
 }
 
-module.exports = async function handler(req, res) {
+export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
