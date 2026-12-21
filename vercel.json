@@ -8,6 +8,8 @@
     { "source": "/api/intelligence", "destination": "/api/intelligence" },
     { "source": "/api/bid-eval", "destination": "/api/bid-eval" },
     { "source": "/api/login", "destination": "/api/login" },
+    { "source": "/api/adv-tenders", "destination": "/api/adv-tenders" },
+    { "source": "/api/tender-pdf", "destination": "/api/tender-pdf" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

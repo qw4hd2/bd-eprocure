@@ -6,11 +6,15 @@ import {
   CalendarRange, LineChart, Landmark, Target, PieChart, Layers,
   SearchCode, Star, GitCompare, Printer, Gauge, Share2, BarChart3,
   Fingerprint, Link2, FolderSearch, UserCheck, Scan,
-  ChevronLeft, ChevronRight, Radio
+  ChevronLeft, ChevronRight, Radio, Radar, Filter, Microscope, Timer
 } from 'lucide-react'
 
 const NAV = [
   { key: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
+  { key: 'radar', label: 'Upcoming Radar', Icon: Radar, isNew: true, isDeep: true },
+  { key: 'closing', label: 'Closing Soon', Icon: Timer, isNew: true, isDeep: true },
+  { key: 'adv-search', label: 'Advanced Search', Icon: Filter, isNew: true, isDeep: true },
+  { key: 'xray', label: 'Company X-Ray', Icon: Microscope, isNew: true, isDeep: true },
   { key: 'search', label: 'Universal Search', Icon: SearchCode, isNew: true },
   { key: 'alerts', label: 'Tender Alerts', Icon: Bell },
   { key: 'anomalies', label: 'Anomaly Scan', Icon: AlertTriangle, isNew: true },

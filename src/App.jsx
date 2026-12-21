@@ -40,6 +40,10 @@ import PEDependency from './components/PEDependency'
 import ProjectTracker from './components/ProjectTracker'
 import OfficerTracker from './components/OfficerTracker'
 import DeepAwards from './components/DeepAwards'
+import UpcomingRadar from './components/UpcomingRadar'
+import AdvancedSearch from './components/AdvancedSearch'
+import CompanyXray from './components/CompanyXray'
+import ClosingSoon from './components/ClosingSoon'
 import Sidebar from './components/Sidebar'
 
 export default function App() {
@@ -131,6 +135,14 @@ export default function App() {
         return <OfficerTracker />
       case 'deep-awards':
         return <DeepAwards />
+      case 'radar':
+        return <UpcomingRadar />
+      case 'adv-search':
+        return <AdvancedSearch onViewTender={viewTenderDetail} />
+      case 'xray':
+        return <CompanyXray />
+      case 'closing':
+        return <ClosingSoon onViewTender={viewTenderDetail} />
       case 'detail':
         return <TenderDetail tender={selectedTender} onBack={() => setPage('tenders')} session={session} />
       default:
