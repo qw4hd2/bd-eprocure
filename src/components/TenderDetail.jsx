@@ -1,8 +1,10 @@
 import React from 'react'
 import { useTenderDetail, useAwardDetail } from '../hooks/useEGP'
 import { formatBDT, calculateSLT } from '../utils/slt'
+import BudgetEstimator from './BudgetEstimator'
+import CompetitorBids from './CompetitorBids'
 
-export default function TenderDetail({ tender, onBack }) {
+export default function TenderDetail({ tender, onBack, session }) {
   if (!tender) return null
 
   const { detail, loading, error } = useTenderDetail(tender.tenderId, tender.pkgLotId)
@@ -132,14 +134,8 @@ export default function TenderDetail({ tender, onBack }) {
         </div>
       )}
 
-      {/* Estimated Cost */}
-      {hasEstimatedCost && (
-        <div className="glass rounded-xl p-6 border-brand-500/30">
-          <h2 className="font-semibold text-white mb-2">Official Estimated Cost</h2>
-          <p className="text-3xl font-bold text-brand-500">{formatBDT(parseFloat(merged.estimatedCost))}</p>
-          <p className="text-xs text-slate-400 mt-1">Requires authenticated access to e-GP</p>
-        </div>
-      )}
+      {/* Budget Intelligence */}
+      <BudgetEstimator detail={merged} />
 
       {/* SLT Analysis */}
       {sltResult && (
@@ -192,6 +188,9 @@ export default function TenderDetail({ tender, onBack }) {
           </div>
         </div>
       )}
+
+      {/* Competitor Bids Intelligence */}
+      <CompetitorBids tender={merged} session={session} />
 
       {/* Doc Purchasers */}
       {hasPurchasers && (

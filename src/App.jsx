@@ -1,4 +1,6 @@
 import React, { useState } from 'react'
+import LoginPanel from './components/LoginPanel'
+import { useSession } from './hooks/useSession'
 import Dashboard from './components/Dashboard'
 import TenderTable from './components/TenderTable'
 import AwardTable from './components/AwardTable'
@@ -44,6 +46,7 @@ export default function App() {
   const [page, setPage] = useState('dashboard')
   const [selectedTender, setSelectedTender] = useState(null)
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const { session, login, logout, setSessionId, loading: authLoading, error: authError, isLoggedIn } = useSession()
 
   function viewTenderDetail(tender) {
     setSelectedTender(tender)
@@ -129,7 +132,7 @@ export default function App() {
       case 'deep-awards':
         return <DeepAwards />
       case 'detail':
-        return <TenderDetail tender={selectedTender} onBack={() => setPage('tenders')} />
+        return <TenderDetail tender={selectedTender} onBack={() => setPage('tenders')} session={session} />
       default:
         return <Dashboard onViewTender={viewTenderDetail} onNavigate={setPage} />
     }
@@ -145,6 +148,27 @@ export default function App() {
       />
       <main className={`flex-1 transition-all duration-300 ${sidebarOpen ? 'ml-60' : 'ml-[60px]'}`}>
         <div className="p-6 max-w-[1400px] mx-auto">
+          {!isLoggedIn && page === 'dashboard' && (
+            <div className="mb-6">
+              <LoginPanel
+                session={session}
+                onLogin={login}
+                onSetSession={setSessionId}
+                onLogout={logout}
+                loading={authLoading}
+                error={authError}
+              />
+            </div>
+          )}
+          {isLoggedIn && (
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                <span className="text-xs text-emerald-400">e-GP Authenticated — bid data & estimated costs available</span>
+              </div>
+              <button onClick={logout} className="text-xs text-slate-500 hover:text-red-400">Disconnect</button>
+            </div>
+          )}
           {renderPage()}
         </div>
       </main>
