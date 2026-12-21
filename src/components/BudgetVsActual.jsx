@@ -5,7 +5,7 @@ import PageSearch from './PageSearch'
 export default function BudgetVsActual() {
   const [keyword, setKeyword] = useState('')
   const [searchInput, setSearchInput] = useState('')
-  const [filters, setFilters] = useState({ district: '', method: '' })
+  const [filters, setFilters] = useState({ district: '' })
   const [comparisons, setComparisons] = useState([])
   const [loading, setLoading] = useState(false)
   const [searched, setSearched] = useState(false)
@@ -22,7 +22,7 @@ export default function BudgetVsActual() {
 
   function doSearch(input, f) {
     if (!input.trim()) return
-    const kw = [input, f.district, f.method].filter(Boolean).join(' ')
+    const kw = [input, f.district].filter(Boolean).join(' ')
     setKeyword(input)
     setLoading(true)
     setSearched(true)
@@ -84,7 +84,7 @@ export default function BudgetVsActual() {
         onKeywordChange={setSearchInput}
         onSearch={search}
         placeholder="Search project/package keyword (road, hospital, bridge)..."
-        filters={['district', 'method']}
+        filters={['district']}
         filterValues={filters}
         onFilterChange={handleFilterChange}
         resultCount={searched ? comparisons.length : undefined}

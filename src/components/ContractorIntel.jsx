@@ -7,13 +7,13 @@ export default function ContractorIntel() {
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState(null)
   const [selectedContractor, setSelectedContractor] = useState(null)
-  const [filters, setFilters] = useState({ district: '', method: '' })
+  const [filters, setFilters] = useState({ district: '' })
 
   async function doSearch(kw, f) {
     if (!kw.trim()) return
     setLoading(true)
     try {
-      const combined = [kw, f.district, f.method].filter(Boolean).join(' ')
+      const combined = [kw, f.district].filter(Boolean).join(' ')
       const res = await fetch(`/api/similar-awards?keyword=${encodeURIComponent(combined)}&size=50`)
       if (!res.ok) throw new Error('API error')
       setResult(await res.json())
@@ -76,7 +76,7 @@ export default function ContractorIntel() {
         onKeywordChange={setKeyword}
         onSearch={search}
         placeholder='Search sector, tender type, or area — e.g. "road construction Dhaka"'
-        filters={['district', 'method']}
+        filters={['district']}
         filterValues={filters}
         onFilterChange={handleFilterChange}
         resultCount={result ? ranked.length : undefined}

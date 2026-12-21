@@ -4,7 +4,6 @@ import PageSearch from './PageSearch'
 
 export default function BidGap() {
   const [keyword, setKeyword] = useState('')
-  const [district, setDistrict] = useState('')
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
 
@@ -30,9 +29,9 @@ export default function BidGap() {
         onKeywordChange={setKeyword}
         onSearch={analyze}
         placeholder="Sector keyword (road, building, bridge...)"
-        filters={['district']}
-        filterValues={{ district: district || '' }}
-        onFilterChange={(k, v) => setDistrict(v)}
+        filters={[]}
+        filterValues={{}}
+        onFilterChange={() => {}}
         loading={loading}
         resultCount={data?.totalAwards}
       />

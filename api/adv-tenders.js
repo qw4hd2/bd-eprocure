@@ -72,6 +72,9 @@ function parseTenderRows(html) {
   return { rows, totalPages };
 }
 
+const METHOD_CODE = { OTM: '1', LTM: '2', DPM: '3', RFQL: '4', RFP: '5' }
+const NATURE_CODE = { Goods: '1', Works: '2', Services: '3' }
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
@@ -95,8 +98,8 @@ export default async function handler(req, res) {
       pubDtTo: pubTo || '',
       closeDtFrm: closeFrom || '',
       closeDtTo: closeTo || '',
-      procMethod,
-      procNature,
+      procMethod: METHOD_CODE[procMethod] || procMethod,
+      procNature: NATURE_CODE[procNature] || procNature,
       procType,
       budgetType,
       departmentId,

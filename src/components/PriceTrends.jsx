@@ -35,7 +35,7 @@ export default function PriceTrends() {
         onKeywordChange={setKeyword}
         onSearch={search}
         placeholder="e.g. road repair, bridge construction, hospital..."
-        filters={['district']}
+        filters={[]}
         filterValues={{}}
         onFilterChange={() => {}}
         loading={loading}

@@ -7,9 +7,9 @@ export default function AwardTable({ onSelect }) {
   const [page, setPage] = useState(1)
   const [keyword, setKeyword] = useState('')
   const [searchInput, setSearchInput] = useState('')
-  const [filters, setFilters] = useState({ district: '', method: '', value: '' })
+  const [filters, setFilters] = useState({ district: '', value: '' })
 
-  const effectiveKeyword = [keyword, filters.district, filters.method].filter(Boolean).join(' ')
+  const effectiveKeyword = [keyword, filters.district].filter(Boolean).join(' ')
   const { awards, totalRecords, totalPages, loading, error } = useAwards(page, effectiveKeyword, 25)
 
   const valRange = filters.value ? filters.value.split('-').map(Number) : null
@@ -52,7 +52,7 @@ export default function AwardTable({ onSelect }) {
         onKeywordChange={setSearchInput}
         onSearch={handleSearch}
         placeholder="Search awards, winners, procuring entities..."
-        filters={['district', 'method', 'value']}
+        filters={['district', 'value']}
         filterValues={filters}
         onFilterChange={handleFilterChange}
         resultCount={totalRecords}

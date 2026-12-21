@@ -164,8 +164,8 @@ export default function App() {
         onToggle={() => setSidebarOpen(!sidebarOpen)}
         onGlobalSearch={handleGlobalSearch}
       />
-      <main className={`flex-1 transition-all duration-300 ${sidebarOpen ? 'ml-60' : 'ml-[60px]'}`}>
-        <div className="p-6 max-w-[1400px] mx-auto">
+      <main className={`flex-1 transition-all duration-300 ${sidebarOpen ? 'ml-64' : 'ml-[60px]'}`}>
+        <div className="p-8">
           {!isLoggedIn && page === 'dashboard' && (
             <div className="mb-6">
               <LoginPanel

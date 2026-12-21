@@ -8,14 +8,16 @@ export default function MarketShare() {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
 
-  async function analyze() {
+  async function doAnalyze(kw, dist) {
     setLoading(true)
     try {
-      const r = await fetch(`/api/analytics?action=market-share&keyword=${encodeURIComponent(keyword)}&district=${encodeURIComponent(district)}&pages=5`)
+      const r = await fetch(`/api/analytics?action=market-share&keyword=${encodeURIComponent(kw)}&district=${encodeURIComponent(dist)}&pages=5`)
       setData(await r.json())
     } catch (e) { setData({ error: e.message }) }
     setLoading(false)
   }
+
+  function analyze() { doAnalyze(keyword, district) }
 
   function exportCSV() {
     if (!data?.companies) return
@@ -43,7 +45,7 @@ export default function MarketShare() {
         placeholder="Sector keyword (road, IT, building)..."
         filters={['district']}
         filterValues={{ district }}
-        onFilterChange={(k, v) => setDistrict(v)}
+        onFilterChange={(k, v) => { setDistrict(v); if (keyword.trim()) doAnalyze(keyword, v) }}
         loading={loading}
         resultCount={data?.totalAwards}
       />

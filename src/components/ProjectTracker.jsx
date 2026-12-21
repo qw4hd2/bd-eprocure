@@ -66,7 +66,7 @@ export default function ProjectTracker() {
         onKeywordChange={setKeyword}
         onSearch={search}
         placeholder="Search projects (e.g. road, bridge, school)..."
-        filters={['method']}
+        filters={[]}
         filterValues={{}}
         onFilterChange={() => {}}
         loading={loading}

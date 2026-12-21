@@ -57,7 +57,7 @@ export default function DeepAwards() {
         onKeywordChange={setKeyword}
         onSearch={search}
         placeholder="Search awards (e.g. road, bridge, fertilizer)..."
-        filters={['district', 'method']}
+        filters={[]}
         filterValues={{}}
         onFilterChange={() => {}}
         loading={loading}

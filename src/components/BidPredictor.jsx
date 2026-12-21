@@ -8,15 +8,17 @@ export default function BidPredictor() {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
 
-  async function predict() {
-    if (!keyword.trim()) return
+  async function doPredict(kw, dist) {
+    if (!kw.trim()) return
     setLoading(true)
     try {
-      const r = await fetch(`/api/analytics?action=bid-predict&keyword=${encodeURIComponent(keyword)}&district=${encodeURIComponent(district)}`)
+      const r = await fetch(`/api/analytics?action=bid-predict&keyword=${encodeURIComponent(kw)}&district=${encodeURIComponent(dist)}`)
       setData(await r.json())
     } catch (e) { setData({ error: e.message }) }
     setLoading(false)
   }
+
+  function predict() { doPredict(keyword, district) }
 
   return (
     <div className="space-y-5">
@@ -32,7 +34,7 @@ export default function BidPredictor() {
         placeholder="Sector/item (road, building, IT)..."
         filters={['district']}
         filterValues={{ district }}
-        onFilterChange={(k, v) => setDistrict(v)}
+        onFilterChange={(k, v) => { setDistrict(v); if (keyword.trim()) doPredict(keyword, v) }}
         loading={loading}
         resultCount={data?.sampleSize}
       />
