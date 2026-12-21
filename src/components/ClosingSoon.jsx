@@ -10,20 +10,20 @@ export default function ClosingSoon({ onViewTender }) {
   const [searchKw, setSearchKw] = useState('')
   const [filters, setFilters] = useState({ method: '', nature: '' })
 
-  useEffect(() => { load() }, [range, page])
+  useEffect(() => { doLoad(searchKw, filters, range, page) }, [range, page, filters.method, filters.nature])
 
-  function load() {
+  function doLoad(kw, f, r, pg) {
     setLoading(true)
     const now = new Date()
     const end = new Date(now)
-    end.setDate(end.getDate() + parseInt(range))
+    end.setDate(end.getDate() + parseInt(r))
     const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
     const fmt = d => `${String(d.getDate()).padStart(2,'0')}-${months[d.getMonth()]}-${d.getFullYear()}`
 
-    const params = new URLSearchParams({ closeFrom: fmt(now), closeTo: fmt(end), page, size: 20 })
-    if (searchKw) params.set('keyword', searchKw)
-    if (filters.method) params.set('procMethod', filters.method)
-    if (filters.nature) params.set('procNature', filters.nature)
+    const params = new URLSearchParams({ closeFrom: fmt(now), closeTo: fmt(end), page: pg, size: 20 })
+    if (kw) params.set('keyword', kw)
+    if (f.method) params.set('procMethod', f.method)
+    if (f.nature) params.set('procNature', f.nature)
 
     fetch(`/api/adv-tenders?${params}`)
       .then(r => r.json())
@@ -32,8 +32,13 @@ export default function ClosingSoon({ onViewTender }) {
       .finally(() => setLoading(false))
   }
 
-  function handleSearch() { setPage(1); load() }
-  function handleFilterChange(key, val) { setFilters(f => ({ ...f, [key]: val })); setPage(1) }
+  function handleSearch() { setPage(1); doLoad(searchKw, filters, range, 1) }
+  function handleFilterChange(key, val) {
+    const next = { ...filters, [key]: val }
+    setFilters(next)
+    setPage(1)
+    doLoad(searchKw, next, range, 1)
+  }
 
   function timeLeft(dateStr) {
     if (!dateStr) return ''

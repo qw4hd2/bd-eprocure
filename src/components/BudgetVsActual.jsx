@@ -12,12 +12,18 @@ export default function BudgetVsActual() {
   const [appPackages, setAppPackages] = useState([])
   const [appLoading, setAppLoading] = useState(false)
 
-  function handleFilterChange(key, val) { setFilters(f => ({ ...f, [key]: val })) }
+  function handleFilterChange(key, val) {
+    const next = { ...filters, [key]: val }
+    setFilters(next)
+    if (searched && searchInput.trim()) doSearch(searchInput, next)
+  }
 
-  function search() {
-    if (!searchInput.trim()) return
-    const kw = [searchInput, filters.district, filters.method].filter(Boolean).join(' ')
-    setKeyword(searchInput)
+  function search() { doSearch(searchInput, filters) }
+
+  function doSearch(input, f) {
+    if (!input.trim()) return
+    const kw = [input, f.district, f.method].filter(Boolean).join(' ')
+    setKeyword(input)
     setLoading(true)
     setSearched(true)
     setAppPackages([])

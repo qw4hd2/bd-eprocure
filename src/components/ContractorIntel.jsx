@@ -9,12 +9,12 @@ export default function ContractorIntel() {
   const [selectedContractor, setSelectedContractor] = useState(null)
   const [filters, setFilters] = useState({ district: '', method: '' })
 
-  async function search() {
-    if (!keyword.trim()) return
+  async function doSearch(kw, f) {
+    if (!kw.trim()) return
     setLoading(true)
     try {
-      const kw = [keyword, filters.district, filters.method].filter(Boolean).join(' ')
-      const res = await fetch(`/api/similar-awards?keyword=${encodeURIComponent(kw)}&size=50`)
+      const combined = [kw, f.district, f.method].filter(Boolean).join(' ')
+      const res = await fetch(`/api/similar-awards?keyword=${encodeURIComponent(combined)}&size=50`)
       if (!res.ok) throw new Error('API error')
       setResult(await res.json())
       setSelectedContractor(null)
@@ -25,7 +25,13 @@ export default function ContractorIntel() {
     }
   }
 
-  function handleFilterChange(key, val) { setFilters(f => ({ ...f, [key]: val })) }
+  function search() { doSearch(keyword, filters) }
+
+  function handleFilterChange(key, val) {
+    const next = { ...filters, [key]: val }
+    setFilters(next)
+    if (keyword.trim()) doSearch(keyword, next)
+  }
 
   const awards = result?.awards || []
 
