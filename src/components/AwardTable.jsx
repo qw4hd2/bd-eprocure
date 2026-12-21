@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useAwards } from '../hooks/useEGP'
 import { formatBDT } from '../utils/slt'
 
@@ -6,8 +6,15 @@ export default function AwardTable({ onSelect }) {
   const [page, setPage] = useState(1)
   const [keyword, setKeyword] = useState('')
   const [searchInput, setSearchInput] = useState('')
+  const [district, setDistrict] = useState('')
+  const [districts, setDistricts] = useState([])
 
-  const { awards, totalRecords, totalPages, loading, error } = useAwards(page, keyword, 25)
+  useEffect(() => {
+    fetch('/api/districts').then(r => r.json()).then(d => setDistricts(d.districts || [])).catch(() => {})
+  }, [])
+
+  const effectiveKeyword = district ? (keyword ? `${keyword} ${district}` : district) : keyword
+  const { awards, totalRecords, totalPages, loading, error } = useAwards(page, effectiveKeyword, 25)
 
   function handleSearch(e) {
     e.preventDefault()
@@ -19,25 +26,44 @@ export default function AwardTable({ onSelect }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-bold text-white">Contract Awards</h1>
-        <span className="text-sm text-slate-400">
-          {totalRecords?.toLocaleString()} total awards
-          {loading && <span className="ml-2 text-brand-500 animate-pulse">loading...</span>}
-        </span>
+        <div className="flex items-center gap-3">
+          {awards.length > 0 && (
+            <button onClick={() => {
+              const rows = [['Tender ID', 'Description', 'Procuring Entity', 'District', 'Winner', 'Contract Value (Cr)', 'Award Date']]
+              awards.forEach(a => rows.push([a.tenderId, a.description, a.procuringEntity, a.district, a.winnerName, a.contractValueCrore, a.awardDate]))
+              const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n')
+              const blob = new Blob([csv], { type: 'text/csv' })
+              const el = document.createElement('a'); el.href = URL.createObjectURL(blob); el.download = 'awards.csv'; el.click()
+            }} className="px-3 py-1.5 text-xs bg-slate-700 text-slate-300 rounded-lg hover:bg-slate-600">Export CSV</button>
+          )}
+          <span className="text-sm text-slate-400">
+            {totalRecords?.toLocaleString()} total awards
+            {loading && <span className="ml-2 text-brand-500 animate-pulse">loading...</span>}
+          </span>
+        </div>
       </div>
 
-      <form onSubmit={handleSearch} className="flex gap-3">
+      <form onSubmit={handleSearch} className="flex flex-wrap gap-3">
         <input
           type="text"
           placeholder="Search awards, winners, districts..."
           value={searchInput}
           onChange={e => setSearchInput(e.target.value)}
-          className="flex-1"
+          className="flex-1 min-w-[200px]"
         />
+        <select
+          value={district}
+          onChange={e => { setDistrict(e.target.value); setPage(1) }}
+          className="bg-slate-800 text-white border border-slate-600 rounded-lg px-3 py-2 text-sm"
+        >
+          <option value="">All Districts</option>
+          {districts.map(d => <option key={d.value} value={d.label}>{d.label}</option>)}
+        </select>
         <button type="submit" className="px-4 py-2 bg-brand-500 text-white rounded-lg text-sm hover:bg-brand-600 transition-colors">
           Search
         </button>
-        {keyword && (
-          <button type="button" onClick={() => { setKeyword(''); setSearchInput(''); setPage(1) }} className="px-3 py-2 text-slate-400 hover:text-white text-sm">
+        {(keyword || district) && (
+          <button type="button" onClick={() => { setKeyword(''); setSearchInput(''); setDistrict(''); setPage(1) }} className="px-3 py-2 text-slate-400 hover:text-white text-sm">
             Clear
           </button>
         )}

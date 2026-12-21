@@ -27,7 +27,6 @@ export default function SLTCalculator() {
   function clearAll() {
     setEstimatedCost('')
     setBids([{ ...EMPTY_BID }, { ...EMPTY_BID }, { ...EMPTY_BID }])
-    setSelectedTenderId('')
   }
 
   const result = useMemo(() => {

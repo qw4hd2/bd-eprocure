@@ -1,15 +1,15 @@
 import React from 'react'
-import { useTenderDetail } from '../hooks/useEGP'
+import { useTenderDetail, useAwardDetail } from '../hooks/useEGP'
 import { formatBDT, calculateSLT } from '../utils/slt'
-import BudgetEstimator from './BudgetEstimator'
-import CompetitorBids from './CompetitorBids'
 
-export default function TenderDetail({ tender, onBack, session }) {
+export default function TenderDetail({ tender, onBack }) {
   if (!tender) return null
 
   const { detail, loading, error } = useTenderDetail(tender.tenderId, tender.pkgLotId)
+  const { detail: awardExtra, loading: awardLoading } = useAwardDetail(tender.pkgLotId, tender.tenderId)
 
   const merged = detail ? { ...tender, ...detail } : tender
+  if (awardExtra) Object.assign(merged, { awardExtra })
   const hasBidders = merged.bidders?.length > 0
   const hasPurchasers = merged.docPurchasers?.length > 0
   const hasEstimatedCost = !!merged.estimatedCost
@@ -89,8 +89,57 @@ export default function TenderDetail({ tender, onBack, session }) {
         </div>
       )}
 
-      {/* Budget Intelligence (Feature 1) */}
-      <BudgetEstimator detail={merged} />
+      {/* Bid Competition Data (from award detail) */}
+      {awardExtra && (awardExtra.tendersReceived > 0 || awardExtra.contractPrice > 0) && (
+        <div className="glass rounded-xl p-6 border-amber-500/20">
+          <h2 className="font-semibold text-white mb-3">Competition Data
+            {awardLoading && <span className="text-brand-500 text-xs ml-2 animate-pulse">loading...</span>}
+          </h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {awardExtra.tendersSold > 0 && (
+              <div className="glass-light rounded-lg p-3">
+                <p className="text-xs text-slate-500">Documents Sold</p>
+                <p className="text-2xl font-bold text-white">{awardExtra.tendersSold}</p>
+              </div>
+            )}
+            {awardExtra.tendersReceived > 0 && (
+              <div className="glass-light rounded-lg p-3">
+                <p className="text-xs text-slate-500">Bids Received</p>
+                <p className="text-2xl font-bold text-brand-500">{awardExtra.tendersReceived}</p>
+              </div>
+            )}
+            {awardExtra.tendersResponsive > 0 && (
+              <div className="glass-light rounded-lg p-3">
+                <p className="text-xs text-slate-500">Responsive Bids</p>
+                <p className="text-2xl font-bold text-emerald-400">{awardExtra.tendersResponsive}</p>
+              </div>
+            )}
+            {awardExtra.contractPrice > 0 && (
+              <div className="glass-light rounded-lg p-3">
+                <p className="text-xs text-slate-500">Contract Price (BDT)</p>
+                <p className="text-lg font-bold text-brand-500">{formatBDT(awardExtra.contractPrice)}</p>
+              </div>
+            )}
+          </div>
+          {awardExtra.winnerName && (
+            <div className="mt-3 grid sm:grid-cols-2 gap-4 text-sm">
+              <Field label="Contractor" value={awardExtra.winnerName} />
+              <Field label="Location" value={awardExtra.winnerAddress} />
+              <Field label="Budget Source" value={awardExtra.budgetSource} />
+              <Field label="Delivery Location" value={awardExtra.deliveryLocation} />
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Estimated Cost */}
+      {hasEstimatedCost && (
+        <div className="glass rounded-xl p-6 border-brand-500/30">
+          <h2 className="font-semibold text-white mb-2">Official Estimated Cost</h2>
+          <p className="text-3xl font-bold text-brand-500">{formatBDT(parseFloat(merged.estimatedCost))}</p>
+          <p className="text-xs text-slate-400 mt-1">Requires authenticated access to e-GP</p>
+        </div>
+      )}
 
       {/* SLT Analysis */}
       {sltResult && (
@@ -111,8 +160,65 @@ export default function TenderDetail({ tender, onBack, session }) {
         </div>
       )}
 
-      {/* Competitor Bids + Doc Purchasers + Similar Awards (Feature 2) */}
-      <CompetitorBids tender={merged} session={session} />
+      {/* Bidders */}
+      {hasBidders && (
+        <div className="glass rounded-xl p-6">
+          <h2 className="font-semibold text-white mb-4">Bidders ({merged.bidders.length})</h2>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-700/50 text-left">
+                  <th className="px-4 py-2 text-xs text-slate-400">#</th>
+                  <th className="px-4 py-2 text-xs text-slate-400">Bidder Name</th>
+                  <th className="px-4 py-2 text-xs text-slate-400 text-right">Quoted Price</th>
+                  <th className="px-4 py-2 text-xs text-slate-400">Responsive</th>
+                </tr>
+              </thead>
+              <tbody>
+                {merged.bidders.map((b, i) => (
+                  <tr key={i} className="border-b border-slate-700/30">
+                    <td className="px-4 py-2 text-xs text-slate-500">{i + 1}</td>
+                    <td className="px-4 py-2">{b.name}</td>
+                    <td className="px-4 py-2 text-right font-mono">{formatBDT(parseFloat(b.quotedPrice))}</td>
+                    <td className="px-4 py-2 text-xs">
+                      {b.responsive === 'Yes' || b.responsive === true
+                        ? <span className="text-emerald-400">Yes</span>
+                        : <span className="text-red-400">No</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Doc Purchasers */}
+      {hasPurchasers && (
+        <div className="glass rounded-xl p-6">
+          <h2 className="font-semibold text-white mb-4">Document Purchasers ({merged.docPurchasers.length})</h2>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-700/50 text-left">
+                  <th className="px-4 py-2 text-xs text-slate-400">#</th>
+                  <th className="px-4 py-2 text-xs text-slate-400">Company Name</th>
+                  <th className="px-4 py-2 text-xs text-slate-400">Purchase Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                {merged.docPurchasers.map((p, i) => (
+                  <tr key={i} className="border-b border-slate-700/30">
+                    <td className="px-4 py-2 text-xs text-slate-500">{p.sl}</td>
+                    <td className="px-4 py-2">{p.name}</td>
+                    <td className="px-4 py-2 text-xs text-slate-400">{p.purchaseDate}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

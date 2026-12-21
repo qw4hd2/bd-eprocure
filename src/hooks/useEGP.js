@@ -50,3 +50,18 @@ export function useTenderDetail(tenderId, pkgLotId) {
 
   return data
 }
+
+export function useAwardDetail(pkgLotId, tenderId) {
+  const [data, setData] = useState({ detail: null, loading: false, error: null })
+
+  useEffect(() => {
+    if (!pkgLotId || !tenderId) return
+    setData({ detail: null, loading: true, error: null })
+    fetch(`${API_BASE}/award-detail?pkgLotId=${pkgLotId}&tenderId=${tenderId}`)
+      .then(r => r.ok ? r.json() : Promise.reject(new Error('Failed')))
+      .then(json => setData({ detail: json, loading: false, error: null }))
+      .catch(err => setData({ detail: null, loading: false, error: err.message }))
+  }, [pkgLotId, tenderId])
+
+  return data
+}

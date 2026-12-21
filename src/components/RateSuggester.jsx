@@ -1,157 +1,183 @@
 import React, { useState } from 'react'
-import { useRateSuggestion } from '../hooks/useIntelligence'
 import { formatBDT } from '../utils/slt'
-
-const IT_KEYWORDS = ['GPU', 'server', 'computer', 'laptop', 'desktop', 'IT equipment', 'network', 'data center', 'switch', 'router', 'UPS', 'printer', 'software']
 
 export default function RateSuggester() {
   const [keyword, setKeyword] = useState('')
-  const [ministry, setMinistry] = useState('')
-  const [district, setDistrict] = useState('')
-  const [budgetStr, setBudgetStr] = useState('')
-  const { data, loading, suggest } = useRateSuggestion()
+  const [loading, setLoading] = useState(false)
+  const [result, setResult] = useState(null)
+  const [error, setError] = useState(null)
 
-  function handleSearch(e) {
+  async function search(e) {
     e.preventDefault()
     if (!keyword.trim()) return
-    const budget = parseFloat(budgetStr) || 0
-    suggest(keyword, {
-      ministry: ministry || undefined,
-      district: district || undefined,
-      maxValue: budget > 0 ? (budget * 1.5).toString() : undefined,
-    })
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await fetch(`/api/similar-awards?keyword=${encodeURIComponent(keyword)}&size=20&details=true`)
+      if (!res.ok) throw new Error('API error')
+      const data = await res.json()
+      setResult(data)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const budget = parseFloat(budgetStr) || 0
+  const stats = result?.stats
+  const awards = result?.awards || []
+  const withBidCounts = awards.filter(a => a.tendersReceived > 0)
+
+  const avgBidders = withBidCounts.length > 0
+    ? (withBidCounts.reduce((s, a) => s + a.tendersReceived, 0) / withBidCounts.length).toFixed(1)
+    : null
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-white">Rate Suggester</h1>
         <p className="text-slate-400 text-sm mt-1">
-          Get competitive bid ranges based on 4,617 historical IT contract awards
+          Analyze historical contract prices to find competitive bid ranges for similar tenders
         </p>
       </div>
 
-      <form onSubmit={handleSearch} className="glass rounded-xl p-5 space-y-4">
-        <div className="grid sm:grid-cols-2 gap-4">
-          <div>
-            <label className="text-sm text-slate-300 block mb-1.5">What are you bidding on?</label>
-            <input
-              type="text"
-              value={keyword}
-              onChange={e => setKeyword(e.target.value)}
-              placeholder="e.g. GPU, laptop, server, network"
-              className="w-full"
-              list="kw-list"
-            />
-            <datalist id="kw-list">
-              {IT_KEYWORDS.map(k => <option key={k} value={k} />)}
-            </datalist>
-          </div>
-          <div>
-            <label className="text-sm text-slate-300 block mb-1.5">Your Budget (BDT)</label>
-            <input
-              type="number"
-              value={budgetStr}
-              onChange={e => setBudgetStr(e.target.value)}
-              placeholder="e.g. 5000000 (50 Lac)"
-            />
-            {budget > 0 && <p className="text-xs text-slate-500 mt-1">{formatBDT(budget)}</p>}
-          </div>
+      <form onSubmit={search} className="glass rounded-xl p-5">
+        <label className="text-sm font-medium text-white block mb-2">
+          Describe the tender (keywords from title/description)
+        </label>
+        <div className="flex gap-3">
+          <input
+            type="text"
+            value={keyword}
+            onChange={e => setKeyword(e.target.value)}
+            placeholder='e.g. "road repair" or "medical equipment" or "construction building"'
+            className="flex-1 text-lg"
+          />
+          <button type="submit" disabled={loading} className="px-6 py-2 bg-brand-500 text-white rounded-lg hover:bg-brand-600 transition-colors disabled:opacity-50">
+            {loading ? 'Analyzing...' : 'Analyze'}
+          </button>
         </div>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <div>
-            <label className="text-sm text-slate-300 block mb-1.5">Ministry (optional)</label>
-            <input
-              type="text"
-              value={ministry}
-              onChange={e => setMinistry(e.target.value)}
-              placeholder="e.g. Health, Education"
-            />
-          </div>
-          <div>
-            <label className="text-sm text-slate-300 block mb-1.5">District (optional)</label>
-            <input
-              type="text"
-              value={district}
-              onChange={e => setDistrict(e.target.value)}
-              placeholder="e.g. Dhaka, Chattogram"
-            />
-          </div>
-        </div>
-        <button type="submit" disabled={loading || !keyword.trim()} className="px-6 py-2.5 bg-brand-500 hover:bg-brand-600 text-white rounded-lg font-medium text-sm disabled:opacity-50 transition-colors">
-          {loading ? 'Analyzing...' : 'Suggest Rate'}
-        </button>
+        <p className="text-xs text-slate-500 mt-2">
+          Searches 458K+ awarded contracts to find similar work and calculate price distributions
+        </p>
       </form>
 
-      {data && data.count > 0 && (
-        <div className="grid lg:grid-cols-5 gap-6">
-          <div className="lg:col-span-3 space-y-4">
-            {/* Suggested Bid Range */}
+      {error && <div className="glass rounded-xl p-4 text-red-400 text-sm">Error: {error}</div>}
+
+      {result && !stats && (
+        <div className="glass rounded-xl p-8 text-center text-slate-400">
+          No matching awards found. Try different keywords.
+        </div>
+      )}
+
+      {stats && (
+        <div className="grid lg:grid-cols-3 gap-6">
+          {/* Price Range Analysis */}
+          <div className="lg:col-span-2 space-y-4">
+            {/* Suggested Range */}
             <div className="glass rounded-xl p-6 border-brand-500/30">
               <h2 className="text-xs text-slate-400 mb-3">SUGGESTED BID RANGE</h2>
-              <div className="flex items-baseline gap-3">
-                <p className="text-3xl font-bold text-brand-500">{formatBDT(data.suggestedLow)}</p>
-                <span className="text-slate-500 text-xl">—</span>
-                <p className="text-3xl font-bold text-brand-500">{formatBDT(data.suggestedHigh)}</p>
-              </div>
-              <p className="text-xs text-slate-400 mt-2">
-                Based on {data.count} similar awarded contracts (25th-75th percentile ×0.95-1.02)
-              </p>
-              {budget > 0 && (
-                <div className="mt-3 p-3 rounded-lg bg-slate-700/30">
-                  <p className="text-xs text-slate-300">
-                    Your budget: <strong>{formatBDT(budget)}</strong>
-                    {budget >= data.suggestedLow && budget <= data.suggestedHigh
-                      ? <span className="text-emerald-400 ml-2">✓ Within competitive range</span>
-                      : budget < data.suggestedLow
-                        ? <span className="text-amber-400 ml-2">⚠ Below typical range — may be flagged as abnormally low</span>
-                        : <span className="text-amber-400 ml-2">⚠ Above typical range — competitors may undercut</span>
-                    }
-                  </p>
+              <div className="grid grid-cols-3 gap-4 mb-4">
+                <div className="text-center">
+                  <p className="text-xs text-slate-500 mb-1">Aggressive (Low)</p>
+                  <p className="text-lg font-bold text-amber-400">{formatBDT(stats.q1 * 10000000)}</p>
+                  <p className="text-[10px] text-slate-500">25th percentile</p>
                 </div>
-              )}
-            </div>
+                <div className="text-center">
+                  <p className="text-xs text-slate-500 mb-1">Competitive (Mid)</p>
+                  <p className="text-xl font-bold text-brand-500">{formatBDT(stats.median * 10000000)}</p>
+                  <p className="text-[10px] text-slate-500">Median price</p>
+                </div>
+                <div className="text-center">
+                  <p className="text-xs text-slate-500 mb-1">Safe (High)</p>
+                  <p className="text-lg font-bold text-blue-400">{formatBDT(stats.q3 * 10000000)}</p>
+                  <p className="text-[10px] text-slate-500">75th percentile</p>
+                </div>
+              </div>
 
-            {/* Price Distribution */}
-            <div className="glass rounded-xl p-5">
-              <h2 className="font-semibold text-white text-sm mb-4">Price Distribution</h2>
-              <div className="space-y-3">
-                <DistBar label="Minimum" value={data.min} max={data.max} color="bg-blue-500/60" />
-                <DistBar label="25th Percentile" value={data.p25} max={data.max} color="bg-brand-500/40" />
-                <DistBar label="Median" value={data.median} max={data.max} color="bg-brand-500" />
-                <DistBar label="Average" value={data.avg} max={data.max} color="bg-purple-500/60" />
-                <DistBar label="75th Percentile" value={data.p75} max={data.max} color="bg-brand-500/40" />
-                <DistBar label="Maximum" value={data.max} max={data.max} color="bg-red-500/40" />
-                {budget > 0 && (
-                  <DistBar label="Your Budget" value={budget} max={data.max} color="bg-emerald-500" highlight />
-                )}
+              <div className="glass-light rounded-lg p-3">
+                <div className="flex justify-between text-xs text-slate-500 mb-1">
+                  <span>Min: {formatBDT(stats.min * 10000000)}</span>
+                  <span>Max: {formatBDT(stats.max * 10000000)}</span>
+                </div>
+                <div className="h-4 bg-slate-700 rounded-full relative overflow-hidden">
+                  <div className="absolute h-full bg-amber-500/30 rounded-full" style={{ left: '0%', width: '25%' }} />
+                  <div className="absolute h-full bg-brand-500/40 rounded-full" style={{ left: '25%', width: '25%' }} />
+                  <div className="absolute h-full bg-blue-500/30 rounded-full" style={{ left: '50%', width: '25%' }} />
+                  <div className="absolute h-full bg-slate-600/30 rounded-full" style={{ left: '75%', width: '25%' }} />
+                </div>
+                <div className="flex justify-between text-[10px] text-slate-500 mt-1">
+                  <span>Aggressive</span>
+                  <span>Competitive</span>
+                  <span>Safe</span>
+                  <span>High</span>
+                </div>
               </div>
             </div>
 
-            {/* Top Winners in this category */}
+            {/* Price Distribution Chart */}
             <div className="glass rounded-xl p-5">
-              <h2 className="font-semibold text-white text-sm mb-4">Top Competitors in "{keyword}"</h2>
+              <h2 className="font-semibold text-white text-sm mb-3">Historical Contract Prices</h2>
+              <div className="space-y-2">
+                {awards.filter(a => a.contractValueCrore > 0).slice(0, 15).map((a, i) => {
+                  const pct = stats.max > 0 ? (a.contractValueCrore / stats.max) * 100 : 0
+                  return (
+                    <div key={i}>
+                      <div className="flex justify-between text-xs mb-0.5">
+                        <span className="text-slate-300 truncate max-w-[300px]">{a.description?.substring(0, 60)}</span>
+                        <span className="text-slate-400 shrink-0 ml-2">{formatBDT(a.contractValueCrore * 10000000)}</span>
+                      </div>
+                      <div className="h-3 bg-slate-700/50 rounded overflow-hidden">
+                        <div
+                          className={`h-full rounded ${
+                            a.contractValueCrore <= stats.q1 ? 'bg-amber-500/60' :
+                            a.contractValueCrore <= stats.median ? 'bg-brand-500/60' :
+                            a.contractValueCrore <= stats.q3 ? 'bg-blue-500/60' :
+                            'bg-slate-500/60'
+                          }`}
+                          style={{ width: `${Math.min(pct, 100)}%` }}
+                        />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Detailed Awards Table */}
+            <div className="glass rounded-xl overflow-hidden">
+              <div className="p-4">
+                <h2 className="font-semibold text-white text-sm">Similar Awards ({result.totalRecords?.toLocaleString()} total)</h2>
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-slate-700/50 text-left">
-                      <th className="px-3 py-2 text-xs text-slate-400">#</th>
-                      <th className="px-3 py-2 text-xs text-slate-400">Company</th>
-                      <th className="px-3 py-2 text-xs text-slate-400 text-right">Wins</th>
-                      <th className="px-3 py-2 text-xs text-slate-400 text-right">Avg Contract</th>
-                      <th className="px-3 py-2 text-xs text-slate-400 text-right">Total Value</th>
+                      <th className="px-4 py-2 text-xs text-slate-400">#</th>
+                      <th className="px-4 py-2 text-xs text-slate-400">Description</th>
+                      <th className="px-4 py-2 text-xs text-slate-400">District</th>
+                      <th className="px-4 py-2 text-xs text-slate-400">Winner</th>
+                      <th className="px-4 py-2 text-xs text-slate-400">Bidders</th>
+                      <th className="px-4 py-2 text-xs text-slate-400 text-right">Contract Value</th>
+                      <th className="px-4 py-2 text-xs text-slate-400">Date</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {data.topWinners?.map((w, i) => (
+                    {awards.slice(0, 20).map((a, i) => (
                       <tr key={i} className="border-b border-slate-700/30 hover:bg-slate-700/20">
-                        <td className="px-3 py-2 text-xs text-slate-500">{i + 1}</td>
-                        <td className="px-3 py-2 text-slate-200">{w.name}</td>
-                        <td className="px-3 py-2 text-right font-mono text-brand-400">{w.wins}</td>
-                        <td className="px-3 py-2 text-right font-mono">{formatBDT(w.avgValue)}</td>
-                        <td className="px-3 py-2 text-right font-mono text-slate-400">{formatBDT(w.totalValue)}</td>
+                        <td className="px-4 py-2 text-xs text-slate-500">{i + 1}</td>
+                        <td className="px-4 py-2 max-w-[250px] truncate">{a.description}</td>
+                        <td className="px-4 py-2 text-xs">{a.district}</td>
+                        <td className="px-4 py-2 text-xs font-medium">{a.winnerName}</td>
+                        <td className="px-4 py-2 text-xs text-center">
+                          {a.tendersReceived > 0 ? (
+                            <span className="text-brand-500 font-medium">{a.tendersReceived}</span>
+                          ) : '—'}
+                        </td>
+                        <td className="px-4 py-2 text-right text-brand-500 font-medium">
+                          {a.contractPrice > 0 ? formatBDT(a.contractPrice) : formatBDT(a.contractValueCrore * 10000000)}
+                        </td>
+                        <td className="px-4 py-2 text-xs text-slate-400">{a.awardDate}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -160,89 +186,81 @@ export default function RateSuggester() {
             </div>
           </div>
 
-          {/* Summary Sidebar */}
-          <div className="lg:col-span-2 space-y-4">
+          {/* Right Panel - Stats */}
+          <div className="space-y-4">
             <div className="glass rounded-xl p-5">
               <h3 className="text-xs text-slate-400 mb-3">MARKET STATS</h3>
               <div className="space-y-2.5">
-                <StatRow label="Contracts Analyzed" value={data.count.toLocaleString()} />
-                <StatRow label="Min Award" value={formatBDT(data.min)} />
-                <StatRow label="Avg Award" value={formatBDT(data.avg)} />
-                <StatRow label="Median Award" value={formatBDT(data.median)} />
-                <StatRow label="Max Award" value={formatBDT(data.max)} />
-                <StatRow label="Sweet Spot (P25-P75)" value={`${formatBDT(data.p25)} — ${formatBDT(data.p75)}`} highlight />
+                <SumRow label="Matching Awards" value={result.totalRecords?.toLocaleString()} />
+                <SumRow label="Avg Contract Value" value={formatBDT(stats.avg * 10000000)} />
+                <SumRow label="Median Value" value={formatBDT(stats.median * 10000000)} />
+                <SumRow label="Min Value" value={formatBDT(stats.min * 10000000)} />
+                <SumRow label="Max Value" value={formatBDT(stats.max * 10000000)} />
+                {avgBidders && <SumRow label="Avg Bidders" value={avgBidders} />}
               </div>
             </div>
 
             <div className="glass rounded-xl p-5">
-              <h3 className="text-xs text-slate-400 mb-3">BY PROCUREMENT METHOD</h3>
-              <div className="space-y-2">
-                {data.methods?.map((m, i) => (
-                  <div key={i} className="flex justify-between text-sm">
-                    <span className="text-slate-300">{m.name || 'Unknown'}</span>
-                    <span className="text-slate-400 font-mono">{m.count}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="glass rounded-xl p-5">
-              <h3 className="text-xs text-slate-400 mb-3">TOP DISTRICTS</h3>
-              <div className="space-y-2">
-                {data.districts?.map((d, i) => (
-                  <div key={i} className="flex justify-between text-sm">
-                    <span className="text-slate-300">{d.name}</span>
-                    <span className="text-slate-400 font-mono">{d.count}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="glass rounded-xl p-5 border-amber-500/10">
-              <h3 className="text-xs text-amber-400 mb-2">STRATEGY TIP</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                {budget > 0 && budget < data.p25
-                  ? 'Your budget is below the 25th percentile. Under PPR 2008, bids below 80% of estimated cost are flagged as abnormally low. Consider increasing your bid to avoid rejection.'
-                  : budget > data.p75
-                    ? `Most contracts in this category award between ${formatBDT(data.p25)} and ${formatBDT(data.p75)}. Consider pricing closer to the median (${formatBDT(data.median)}) to stay competitive.`
-                    : `The winning sweet spot for "${keyword}" contracts is ${formatBDT(data.p25)} — ${formatBDT(data.p75)}. Bidding near the median (${formatBDT(data.median)}) maximizes your win probability while maintaining margin.`
-                }
+              <h3 className="text-xs text-slate-400 mb-3">ESTIMATED BUDGET RANGE</h3>
+              <p className="text-xs text-slate-500 mb-3">
+                Based on PPR 2008: Engineer's estimate is typically ±10% of market price
               </p>
+              <div className="space-y-2">
+                <div className="glass-light rounded-lg p-3">
+                  <p className="text-[10px] text-slate-500">Low Estimate</p>
+                  <p className="text-lg font-bold text-white">{formatBDT(stats.median * 10000000 * 0.9)}</p>
+                </div>
+                <div className="glass-light rounded-lg p-3 border border-brand-500/20">
+                  <p className="text-[10px] text-slate-500">Most Likely Budget</p>
+                  <p className="text-lg font-bold text-brand-500">{formatBDT(stats.median * 10000000)}</p>
+                </div>
+                <div className="glass-light rounded-lg p-3">
+                  <p className="text-[10px] text-slate-500">High Estimate</p>
+                  <p className="text-lg font-bold text-white">{formatBDT(stats.median * 10000000 * 1.1)}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Top Contractors */}
+            {result.topContractors?.length > 0 && (
+              <div className="glass rounded-xl p-5">
+                <h3 className="text-xs text-slate-400 mb-3">TOP CONTRACTORS</h3>
+                <div className="space-y-2">
+                  {result.topContractors.slice(0, 8).map((c, i) => (
+                    <div key={i} className="flex items-center justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs text-white truncate">{c.name}</p>
+                        <p className="text-[10px] text-slate-500">{c.wins} wins &middot; Avg {formatBDT(c.avgValue * 10000000)}</p>
+                      </div>
+                      <span className="text-xs text-brand-500 font-bold shrink-0">{c.wins}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="glass rounded-xl p-5">
+              <h3 className="text-xs text-slate-400 mb-3">HOW TO USE</h3>
+              <ul className="space-y-2 text-xs text-slate-400">
+                <li>1. Search keywords matching your tender description</li>
+                <li>2. The <span className="text-brand-500">green zone</span> (median) is where most contracts land</li>
+                <li>3. Bid in the <span className="text-amber-400">aggressive zone</span> (Q1) to maximize win chance</li>
+                <li>4. Bid in the <span className="text-blue-400">safe zone</span> (Q3) for higher margin</li>
+                <li>5. Check "Top Contractors" to know your likely competitors</li>
+              </ul>
             </div>
           </div>
         </div>
       )}
-
-      {data && data.count === 0 && (
-        <div className="glass rounded-xl p-8 text-center">
-          <p className="text-4xl mb-3">📭</p>
-          <p className="text-slate-400">No matching contracts found. Try broader keywords.</p>
-        </div>
-      )}
     </div>
   )
 }
 
-function DistBar({ label, value, max, color, highlight }) {
-  const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0
-  return (
-    <div>
-      <div className="flex justify-between text-xs mb-1">
-        <span className={highlight ? 'text-emerald-400 font-medium' : 'text-slate-300'}>{label}</span>
-        <span className="text-slate-400 font-mono">{formatBDT(value)}</span>
-      </div>
-      <div className="h-4 bg-slate-700/50 rounded overflow-hidden">
-        <div className={`h-full rounded ${color}`} style={{ width: `${pct}%` }} />
-      </div>
-    </div>
-  )
-}
-
-function StatRow({ label, value, highlight }) {
+function SumRow({ label, value }) {
   return (
     <div className="flex justify-between">
       <span className="text-xs text-slate-400">{label}</span>
-      <span className={`text-sm font-medium ${highlight ? 'text-brand-500' : 'text-white'}`}>{value}</span>
+      <span className="text-sm font-medium text-white">{value}</span>
     </div>
   )
 }
