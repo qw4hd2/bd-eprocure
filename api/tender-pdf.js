@@ -1,9 +1,9 @@
-const https = require('https');
+import https from 'https'
 
-const EGP_IP = '131.186.50.80';
-const EGP_HOST = 'www.eprocure.gov.bd';
+const EGP_IP = '131.186.50.80'
+const EGP_HOST = 'www.eprocure.gov.bd'
 
-module.exports = async function handler(req, res) {
+export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   if (req.method === 'OPTIONS') return res.status(200).end();
 
